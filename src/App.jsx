@@ -37,6 +37,32 @@ function App() {
 
   const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
+  const [showLogin, setShowLogin] = useState(true);
+  const [loginRole, setLoginRole] = useState('Patient');
+  const [loginContact, setLoginContact] = useState('');
+
+  if (showLogin) return <div style={{minHeight:'100vh',background:'linear-gradient(135deg,#eaf7f5 0%,#f4f8ff 55%,#eef3ff 100%)',display:'grid',placeItems:'center',padding:24,fontFamily:'inherit'}}>
+    <div style={{width:'min(100%,460px)',background:'#fff',borderRadius:24,padding:'34px 30px',boxShadow:'0 22px 70px rgba(25,70,90,.12)',border:'1px solid #e5efef'}}>
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:28}}>
+        <div style={{width:48,height:48,borderRadius:15,background:'#e2f6f0',color:'#119b79',display:'grid',placeItems:'center'}}><HeartPulse size={27}/></div>
+        <div><div style={{fontSize:25,fontWeight:800,color:'#163b4a'}}>DocBharat</div><div style={{fontSize:10,letterSpacing:2,color:'#6c8b91',fontWeight:700}}>CARE CONNECTED</div></div>
+      </div>
+      <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WELCOME TO DOCBHARAT</div>
+      <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Sign in to your account</h1>
+      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Choose your portal and enter your mobile number or email.</p>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Select portal</label>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:20}}>
+        {Object.keys(portalInfo).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
+      </div>
+      <label htmlFor="login-contact" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Mobile number or email</label>
+      <input id="login-contact" type="text" inputMode="text" autoComplete="username" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="Enter mobile number or email" style={{boxSizing:'border-box',width:'100%',height:50,border:'1px solid #d9e5e7',borderRadius:11,padding:'0 14px',fontSize:16,outlineColor:'#159b7b',marginBottom:15}}/>
+      <button type="button" onClick={()=>action('Login and OTP are not connected yet. This is a preview; use Explore demo to continue.')} style={{width:'100%',height:50,border:0,borderRadius:11,background:'#159b7b',color:'#fff',fontSize:15,fontWeight:800,cursor:'pointer'}}>Continue securely <ArrowRight size={17} style={{verticalAlign:'middle',marginLeft:6}}/></button>
+      <button type="button" onClick={()=>{setPortal(loginRole);setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:48,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:14,fontWeight:700,cursor:'pointer',marginTop:10}}>Explore demo portal</button>
+      <div style={{marginTop:20,padding:'12px 13px',borderRadius:10,background:'#fff8e9',color:'#80612c',fontSize:12,lineHeight:1.5}}>Preview mode: real OTP, account verification and passwordless login will be activated after backend authentication setup.</div>
+      {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
+      <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:22}}>© 2026 DocBharat · Your health, your privacy</div>
+    </div>
+  </div>;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
