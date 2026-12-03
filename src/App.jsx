@@ -40,7 +40,7 @@ function App() {
   const [showLogin, setShowLogin] = useState(true);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
-  const [loginMethod, setLoginMethod] = useState('SMS');
+  const [loginMethod] = useState('Email');
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [otpBusy, setOtpBusy] = useState(false);
@@ -56,8 +56,8 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({channel:loginMethod, contact}) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'OTP could not be sent.');
-      setLoginContact(contact); setChallengeId(data.challengeId); setNotice('OTP sent. Please check your ' + (loginMethod === 'SMS' ? 'mobile SMS.' : 'email.'));
-    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP is not configured yet. Please choose SMS.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'OTP request failed. Please check the number and try again.'); }
+      setLoginContact(contact); setChallengeId(data.challengeId); setNotice('Email OTP sent. Please check your inbox and spam folder.');
+    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'Email OTP request failed. Please check the email address and try again.'); }
     finally { setOtpBusy(false); }
   };
   const verifyOtp = async () => {
@@ -80,17 +80,13 @@ function App() {
       </div>
       <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WELCOME TO DOCBHARAT</div>
       <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Sign in to your account</h1>
-      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Choose your portal and enter your mobile number or email.</p>
+      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Choose your portal and enter your email address.</p>
       <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Select portal</label>
       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:20}}>
         {Object.keys(portalInfo).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
       </div>
-      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Choose OTP delivery</label>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:16}}>
-        {['SMS','Email'].map(method=><button key={method} type="button" onClick={()=>{setLoginMethod(method);setLoginContact('');setOtp('');setChallengeId('');setOtpVerified(false);setNotice('');}} style={{height:43,borderRadius:10,border:loginMethod===method?'2px solid #159b7b':'1px solid #dce8e8',background:loginMethod===method?'#eaf8f3':'#fff',color:loginMethod===method?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{method==='SMS'?'SMS OTP':'Email OTP'}</button>)}
-      </div>
-      <label htmlFor="login-contact" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>{loginMethod==='SMS'?'Mobile number':'Email address'}</label>
-      <input id="login-contact" type={loginMethod==='SMS'?'tel':'email'} inputMode={loginMethod==='SMS'?'tel':'email'} autoComplete={loginMethod==='SMS'?'tel':'email'} value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder={loginMethod==='SMS'?'Enter your mobile number':'Enter your email address'} style={{boxSizing:'border-box',width:'100%',height:50,border:'1px solid #d9e5e7',borderRadius:11,padding:'0 14px',fontSize:16,outlineColor:'#159b7b',marginBottom:15}}/>
+      <label htmlFor="login-contact" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Email address</label>
+      <input id="login-contact" type="email" inputMode="email" autoComplete="email" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="Enter your email address" style={{boxSizing:'border-box',width:'100%',height:50,border:'1px solid #d9e5e7',borderRadius:11,padding:'0 14px',fontSize:16,outlineColor:'#159b7b',marginBottom:15}}/>
       {!challengeId ? <button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:50,border:0,borderRadius:11,background:otpBusy?'#91cbb9':'#159b7b',color:'#fff',fontSize:15,fontWeight:800,cursor:otpBusy?'wait':'pointer'}}>{otpBusy?'Please wait…':'Send OTP'} <ArrowRight size={17} style={{verticalAlign:'middle',marginLeft:6}}/></button> : <><label htmlFor="login-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',margin:'16px 0 9px'}}>Enter 6-digit OTP</label><input id="login-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Enter OTP" style={{boxSizing:'border-box',width:'100%',height:50,border:'1px solid #d9e5e7',borderRadius:11,padding:'0 14px',fontSize:20,letterSpacing:6,outlineColor:'#159b7b',marginBottom:12}}/><button type="button" disabled={otpBusy || otpVerified} onClick={verifyOtp} style={{width:'100%',height:50,border:0,borderRadius:11,background:otpBusy?'#91cbb9':'#159b7b',color:'#fff',fontSize:15,fontWeight:800,cursor:otpBusy?'wait':'pointer'}}>{otpBusy?'Verifying…':otpVerified?'Verified':'Verify OTP'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:38,border:0,background:'transparent',color:'#087b62',fontWeight:700,cursor:'pointer',marginTop:6}}>Resend OTP</button></>}
       <button type="button" onClick={()=>{setPortal(loginRole);setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:48,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:14,fontWeight:700,cursor:'pointer',marginTop:10}}>Explore demo portal</button>
       <div style={{marginTop:20,padding:'12px 13px',borderRadius:10,background:'#fff8e9',color:'#80612c',fontSize:12,lineHeight:1.5}}>OTP delivery and code verification are connected for testing. Secure account sessions and role-based sign-in are not yet enabled; do not use real patient data in this preview.</div>
