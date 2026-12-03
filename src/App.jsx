@@ -40,6 +40,7 @@ function App() {
   const [showLogin, setShowLogin] = useState(true);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
+  const [loginMethod, setLoginMethod] = useState('SMS');
 
   if (showLogin) return <div style={{minHeight:'100vh',background:'linear-gradient(135deg,#eaf7f5 0%,#f4f8ff 55%,#eef3ff 100%)',display:'grid',placeItems:'center',padding:24,fontFamily:'inherit'}}>
     <div style={{width:'min(100%,460px)',background:'#fff',borderRadius:24,padding:'34px 30px',boxShadow:'0 22px 70px rgba(25,70,90,.12)',border:'1px solid #e5efef'}}>
@@ -54,9 +55,13 @@ function App() {
       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:20}}>
         {Object.keys(portalInfo).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
       </div>
-      <label htmlFor="login-contact" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Mobile number or email</label>
-      <input id="login-contact" type="text" inputMode="text" autoComplete="username" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="Enter mobile number or email" style={{boxSizing:'border-box',width:'100%',height:50,border:'1px solid #d9e5e7',borderRadius:11,padding:'0 14px',fontSize:16,outlineColor:'#159b7b',marginBottom:15}}/>
-      <button type="button" onClick={()=>action('Login and OTP are not connected yet. This is a preview; use Explore demo to continue.')} style={{width:'100%',height:50,border:0,borderRadius:11,background:'#159b7b',color:'#fff',fontSize:15,fontWeight:800,cursor:'pointer'}}>Continue securely <ArrowRight size={17} style={{verticalAlign:'middle',marginLeft:6}}/></button>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Choose OTP delivery</label>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:16}}>
+        {['SMS','Email'].map(method=><button key={method} type="button" onClick={()=>{setLoginMethod(method);setLoginContact('');setNotice('');}} style={{height:43,borderRadius:10,border:loginMethod===method?'2px solid #159b7b':'1px solid #dce8e8',background:loginMethod===method?'#eaf8f3':'#fff',color:loginMethod===method?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{method==='SMS'?'SMS OTP':'Email OTP'}</button>)}
+      </div>
+      <label htmlFor="login-contact" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>{loginMethod==='SMS'?'Mobile number':'Email address'}</label>
+      <input id="login-contact" type={loginMethod==='SMS'?'tel':'email'} inputMode={loginMethod==='SMS'?'tel':'email'} autoComplete={loginMethod==='SMS'?'tel':'email'} value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder={loginMethod==='SMS'?'Enter your mobile number':'Enter your email address'} style={{boxSizing:'border-box',width:'100%',height:50,border:'1px solid #d9e5e7',borderRadius:11,padding:'0 14px',fontSize:16,outlineColor:'#159b7b',marginBottom:15}}/>
+      <button type="button" onClick={()=>action(loginContact.trim() ? (loginMethod+' OTP screen is prepared, but live OTP delivery is not connected yet.') : ('Please enter your '+(loginMethod==='SMS'?'mobile number.':'email address.')))} style={{width:'100%',height:50,border:0,borderRadius:11,background:'#159b7b',color:'#fff',fontSize:15,fontWeight:800,cursor:'pointer'}}>Continue securely <ArrowRight size={17} style={{verticalAlign:'middle',marginLeft:6}}/></button>
       <button type="button" onClick={()=>{setPortal(loginRole);setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:48,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:14,fontWeight:700,cursor:'pointer',marginTop:10}}>Explore demo portal</button>
       <div style={{marginTop:20,padding:'12px 13px',borderRadius:10,background:'#fff8e9',color:'#80612c',fontSize:12,lineHeight:1.5}}>Preview mode: real OTP, account verification and passwordless login will be activated after backend authentication setup.</div>
       {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
