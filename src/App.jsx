@@ -77,7 +77,8 @@ function App() {
       {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:22}}>© 2026 DocBharat · Your health, your privacy</div>
     </div>
-  </div>;
+  </div>
+</div>;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
