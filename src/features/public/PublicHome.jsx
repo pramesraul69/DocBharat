@@ -20,7 +20,7 @@ const careOptions = [
 
 export default function PublicHome({ doctors = [], onPortal }) {
   const [query, setQuery] = useState('');
-  const [location, setLocation] = useState('Kolkata');
+  const [location, setLocation] = useState('');
   const [mode, setMode] = useState('All doctors');
   const [specialty, setSpecialty] = useState('All');
   const [selected, setSelected] = useState(null);
@@ -36,8 +36,9 @@ export default function PublicHome({ doctors = [], onPortal }) {
     const q = query.toLowerCase();
     const matchesText = !q || [d.name, d.specialty, d.hospital].join(' ').toLowerCase().includes(q);
     const matchesSpecialty = specialty === 'All' || d.specialty.toLowerCase().includes(specialty.toLowerCase());
-    const matchesMode = mode === 'All doctors' || (mode === 'Online consultation' ? true : true);
-    return matchesText && matchesSpecialty && matchesMode;
+    const matchesLocation = !location.trim() || [d.city, d.hospital].join(' ').toLowerCase().includes(location.trim().toLowerCase());
+    const matchesMode = mode === 'All doctors' || d.online === true;
+    return matchesText && matchesSpecialty && matchesLocation && matchesMode;
   }), [doctors, query, specialty, mode]);
 
   const scrollToDoctors = () => document.getElementById('doctor-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -70,7 +71,7 @@ export default function PublicHome({ doctors = [], onPortal }) {
             <div className="public-search-card">
               <div className="public-search-field"><Search/><div><label>Find a doctor</label><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&scrollToDoctors()} placeholder="Doctor name or speciality"/></div></div>
               <div className="public-search-divider"/>
-              <div className="public-search-field location"><MapPin/><div><label>Location</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="City or area"/></div></div>
+              <div className="public-search-field location"><MapPin/><div><label>Location</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="City or area (demo search)"/></div></div>
               <button onClick={scrollToDoctors}>Search doctors <ArrowRight/></button>
             </div>
             <div className="public-trust-line"><span><ShieldCheck/> Privacy-minded care</span><span><CalendarDays/> Simple booking</span><span><Video/> Online or in person</span></div>
