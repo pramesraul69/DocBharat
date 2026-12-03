@@ -17,9 +17,9 @@ const seedAppointments = [
 const portalData = {
   Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','2','Your next appointments'],['Saved doctors','4','Your preferred specialists'],['Health records','8','Documents in your file'],['Prescriptions','3','Recent prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
   Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'8','5 chamber · 3 video'],['Waiting patients','3','Require your attention'],['Video consultations','3','Scheduled today'],['Availability','Open','Next slot 4:30 PM']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
-  Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','24','Across assigned districts'],['Bookings today','148','All consultation types'],['Staff assigned','18','Regional support team'],['Open support issues','9','3 need escalation']], actions: ['Manage district network','Monitor chamber bookings','Manage regional staff','Resolve support issues'] },
+  Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','24','Across assigned districts'],['Staff assigned','18','Regional support team'],['Open support issues','9','3 need escalation'],['Tasks in progress','16','Across your assigned region']], actions: ['Manage district network','Manage regional staff','Resolve support issues','Review reports'] },
   Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','16','Patient and doctor queries'],['Doctor support requests','5','Need assistance'],['Tasks assigned','6','2 due today'],['Open escalations','2','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
-  'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','12,840','Illustrative demo figure'],['Active doctors','486','18 reviews pending'],['Appointments','2,416','Chamber and video'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Monitor all bookings','Review reports and audit logs'] }
+  'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','12,840','Illustrative demo figure'],['Active doctors','486','18 reviews pending'],['Pending verifications','18','Doctor applications to review'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Manage staff and managers','Review reports and audit logs'] }
 };
 const iconSet = [CalendarDays, Users, Video, ClipboardList];
 const initialTasks = [
@@ -95,11 +95,11 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     'Manage chamber timings':'Chamber & availability','Open appointment queue':'Appointments',
     'Open video consultation room':'Video consultations','Start scheduled video call':'Video consultations',
     'Update doctor profile':'Settings','Review doctor applications':'Doctor approvals',
-    'Monitor chamber bookings':'Appointments','Assign staff tasks':'Staff tasks',
+    'Assign staff tasks':'Staff tasks','Review reports':'Reports',
     'Open department reports':'Reports','Open today’s appointments':'Appointments',
     'Register patient arrival':'Appointments', 'Support a doctor':'Doctor support', 'Help a patient':'Patient support','Assist video consultation':'Video consultations',
     'View shift tasks':'My tasks','Manage users and roles':'Users & roles',
-    'Verify doctor accounts':'Doctor verification','Monitor all bookings':'All bookings',
+    'Verify doctor accounts':'Doctor verification','Manage staff and managers':'Staff management',
     'Review reports and audit logs':'Reports & audit logs'
   };
   const openAction = item => onNavigate?.(routes[item] || item);
