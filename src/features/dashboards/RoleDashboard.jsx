@@ -57,6 +57,14 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const [specialty, setSpecialty] = useState('Cardiology');
   const [fee, setFee] = useState('800');
   const [saved, setSaved] = useState(false);
+  const [prescriptions, setPrescriptions] = useState([]);
+  const [regionState, setRegionState] = useState('West Bengal');
+  const [regionDistrict, setRegionDistrict] = useState('Kolkata');
+  const [assignedStaff, setAssignedStaff] = useState(['Rahul Roy']);
+  const [staffCandidate, setStaffCandidate] = useState('Maya Das');
+  const [issueTitle, setIssueTitle] = useState('');
+  const [issues, setIssues] = useState([{id:1,title:'Doctor onboarding support',district:'Kolkata',status:'Open'},{id:2,title:'Patient appointment query',district:'Howrah',status:'In progress'}]);
+  const [staffSupport, setStaffSupport] = useState('');
 
   const notify = (message) => { setNotice(message); if (onAction) onAction(message); };
   const filteredAppointments = useMemo(() => appointments.filter(a => [a.patient,a.doctor,a.type,a.status,a.place].join(' ').toLowerCase().includes(query.toLowerCase())), [appointments,query]);
@@ -71,6 +79,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const addTask = event => { event.preventDefault(); if (!newTask.trim()) return; setTasks(old=>[...old,{id:Date.now(),title:newTask.trim(),detail:'Newly assigned · Today',done:false}]); setNewTask(''); notify('Task added to the demo work queue.'); };
   const changeUserRole = (id,role) => setUsers(rows=>rows.map(u=>u.id===id?{...u,role}:u));
   const routes = {
+    'Manage prescriptions':'Prescriptions','Regional operations':'Regional operations','Manage district network':'District network','Manage regional staff':'Staff management','Resolve support issues':'Support & issues','Get help':'Help & support',
     'Book a chamber visit':'Book an appointment','Book a video consultation':'Book an appointment',
     'View medical records':'Medical records','View prescriptions':'Prescriptions',
     'Manage chamber timings':'Chamber & availability','Open appointment queue':'Appointments',
@@ -88,11 +97,14 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const isBooking = portal === 'Patient' && page === 'Book an appointment';
   const showAppointments = ['My appointments','Appointments','Appointments & check-in','All bookings'].includes(page);
   const showSchedule = ['Chamber & availability','Chamber operations'].includes(page);
-  const showApprovals = ['Doctor approvals','Doctor verification'].includes(page);
+  const showApprovals = portal === 'Owner Admin' && page === 'Doctor verification';
   const showTasks = ['My tasks','Staff tasks'].includes(page);
   const showUsers = ['Users & roles','Staff management'].includes(page);
   const showVideo = ['Video consultations'].includes(page);
-  const showRecords = ['Medical records','Prescriptions'].includes(page);
+  const showRecords = page === 'Medical records';
+  const showPrescriptions = page === 'Prescriptions';
+  const showRegionalOps = portal === 'Manager' && ['Regional operations','District network','Staff management','Support & issues'].includes(page);
+  const showStaffSupport = portal === 'Staff' && ['Messages','Help & support'].includes(page);
   const showReports = ['Reports','Reports & audit logs'].includes(page);
   const showSettings = ['Settings'].includes(page);
 
@@ -149,12 +161,13 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
 
     {showVideo && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">ONLINE CONSULTATION</span><h2>Video consultation centre</h2><p>Prepare a scheduled video visit. Live calling is not connected in this demo.</p></div><Video/></div><div className="video-preview"><div className="video-preview-icon"><Video/></div><b>Consultation room preview</b><p>Check the planned visit and confirm readiness before connecting a real video provider.</p><div className="video-controls"><button onClick={()=>notify('Camera test is a preview action; no camera stream is transmitted.')}><Video/> Camera check</button><button onClick={()=>notify('Microphone check is a preview action; no audio is transmitted.')}><Phone/> Audio check</button><button onClick={()=>notify('Room checklist completed in this preview.')}><CheckCircle2/> Mark room ready</button></div></div></section>}
 
+    {showPrescriptions && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINICAL DOCUMENTATION</span><h2>{portal==='Doctor'?'Create & upload prescriptions':'Prescriptions'}</h2><p>Prescriptions are separate from medical reports. Doctors can prepare treatment instructions and attach signed files.</p></div><FileText/></div>{portal==='Doctor'&&<form className="workspace-form" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setPrescriptions(old=>[{id:Date.now(),patient:d.get('patient'),title:d.get('title'),file:d.get('file')?.name||'No attachment',notes:d.get('notes')},...old]);e.currentTarget.reset();notify('Prescription added to this browser preview only; secure storage and patient delivery are not connected.')}}><label>Patient<select name="patient" required><option value="">Select patient</option>{['Aarav Sharma','Diya Roy','Kabir Das','Meera Das'].map(n=><option key={n}>{n}</option>)}</select></label><label>Prescription title<input name="title" required placeholder="Consultation prescription"/></label><label>Upload signed prescription<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png"/></label><label>Medicine, dosage and instructions<textarea name="notes" rows="4" placeholder="Medicine, dose, frequency, duration"/></label><button className="primary-btn"><Plus size={16}/> Save prescription preview</button></form>}{prescriptions.map(p=><div className="review-row" key={p.id}><div className="review-info"><b>{p.title} · {p.patient}</b><small>{p.file} · {p.notes}</small></div><span className="status-chip pending">Preview only</span></div>)}{portal!=='Doctor'&&<p className="field-hint">Your doctor-issued prescriptions will appear here when secure patient records are connected.</p>}</section>}
     {showRecords && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">HEALTH LIBRARY</span><h2>{page}</h2><p>Sample patient documents for preview only. No real medical information is stored.</p></div><FileHeart/></div>{['Consultation summary · 02 Dec 2026','Blood test report · 28 Nov 2026','Prescription · 20 Nov 2026'].map((item,i)=><div className="review-row" key={item}><div className="review-avatar"><FileText/></div><div className="review-info"><b>{item}</b><small>{i===2?'Dr. Ananya Sen · Sample prescription':'Demo patient file · Preview document'}</small></div><button className="secondary-btn" onClick={()=>notify('This is a sample document. Secure file access is not connected.')}>View details</button></div>)}</section>}
 
     {showReports && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">BUSINESS INTELLIGENCE</span><h2>{page}</h2><p>Explore sample activity indicators and operational trends.</p></div><TrendingUp/></div><label className="report-filter">Reporting period<select value={reportRange} onChange={e=>setReportRange(e.target.value)}><option>Last 7 days</option><option>Last 30 days</option><option>This quarter</option></select></label><div className="report-cards"><div><small>Appointments</small><b>{reportRange==='Last 7 days'?'148':reportRange==='Last 30 days'?'624':'1,840'}</b><span>Sample activity</span></div><div><small>Chamber visits</small><b>{reportRange==='Last 7 days'?'96':'410'}</b><span>Sample activity</span></div><div><small>Video visits</small><b>{reportRange==='Last 7 days'?'52':'214'}</b><span>Sample activity</span></div></div><div className="report-bars"><div style={{height:'42%'}}/><div style={{height:'66%'}}/><div style={{height:'54%'}}/><div style={{height:'78%'}}/><div style={{height:'61%'}}/><div style={{height:'92%'}}/><div style={{height:'73%'}}/></div><p className="field-hint">Illustrative weekly activity chart · not live platform analytics</p></section>}
 
     {showSettings && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PROFILE & PREFERENCES</span><h2>Workspace settings</h2><p>Update the sample profile shown in this preview.</p></div><Settings/></div><div className="workspace-form"><label>Display name<input value={profileName} onChange={e=>{setProfileName(e.target.value);setSaved(false)}}/></label>{portal==='Doctor'&&<><label>Specialty<input value={specialty} onChange={e=>{setSpecialty(e.target.value);setSaved(false)}}/></label><label>Consultation fee (₹)<input type="number" min="0" value={fee} onChange={e=>{setFee(e.target.value);setSaved(false)}}/></label></>}<button className="primary-btn" onClick={()=>{setSaved(true);notify('Profile changes saved in this browser preview only.')}}><Save size={16}/> Save profile</button>{saved&&<p className="field-hint"><CheckCircle2/> Preview profile saved: {profileName}{portal==='Doctor'?' · '+specialty+' · ₹'+fee:''}</p>}</div></section>}
 
-    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
+    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showPrescriptions&&!showRegionalOps&&!showStaffSupport&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
   </div>;
 }
