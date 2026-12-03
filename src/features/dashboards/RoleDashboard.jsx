@@ -105,7 +105,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const openAction = item => onNavigate?.(routes[item] || item);
   const isOverview = page === 'Overview';
   const isBooking = portal === 'Patient' && page === 'Book an appointment';
-  const showAppointments = portal !== 'Staff' && ['My appointments','Appointments','All bookings'].includes(page);
+  const showAppointments = ['Patient','Doctor'].includes(portal) && ['My appointments','Appointments'].includes(page);
   const showSchedule = ['Chamber & availability','Chamber operations'].includes(page);
   const showApprovals = portal === 'Owner Admin' && page === 'Doctor verification';
   const showTasks = ['My tasks','Staff tasks'].includes(page);
