@@ -91,7 +91,7 @@ function App() {
       </div>
       <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>{loginMethod==='SMS'?'Mobile number (+91)':'Email address'}</label>
       <input value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder={loginMethod==='SMS'?'9876543210':'you@example.com'} type={loginMethod==='SMS'?'tel':'email'} autoComplete={loginMethod==='SMS'?'tel':'email'} style={{width:'100%',height:46,border:'1px solid #d9e5e7',borderRadius:10,padding:'0 13px',fontSize:14,marginBottom:12}}/>
-      <button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#159b7b',color:'#fff',fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy?.7:1}}>{otpBusy?'Please wait…':'Send verification code'}</button>
+      <button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#159b7b',color:'#fff',fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy ? 0.7 : 1}}>{otpBusy?'Please wait…':'Send verification code'}</button>
       {challengeId&&<div style={{marginTop:16}}>
         <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>6-digit verification code</label>
         <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter OTP" style={{width:'100%',height:46,border:'1px solid #d9e5e7',borderRadius:10,padding:'0 13px',fontSize:18,letterSpacing:6,textAlign:'center',marginBottom:10}}/>
