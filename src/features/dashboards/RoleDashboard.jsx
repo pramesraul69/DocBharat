@@ -85,6 +85,31 @@ export default function RoleDashboard({ portal, page, onAction }) {
   const toggleTask = (id) => setTasks(old => old.map(t => t.id === id ? { ...t, done: !t.done } : t));
   const addTask = (event) => { event.preventDefault(); if (!newTask.trim()) return; setTasks(old => [...old, { id: Date.now(), title: newTask.trim(), detail: 'Newly assigned · Today', done: false }]); setNewTask(''); };
   const isOverview = page === 'Overview';
+  const openAction = (item) => {
+    const routes = {
+      'Book a chamber visit': 'Book an appointment',
+      'Book a video consultation': 'Book an appointment',
+      'Manage chamber timings': 'Manage chamber timings',
+      'Open appointment queue': 'Open appointment queue',
+      'Start scheduled video call': 'Open video consultation room',
+      'Open video consultation room': 'Open video consultation room',
+      'Update doctor profile': 'Update doctor profile',
+      'Review doctor applications': 'Review doctor applications',
+      'Monitor chamber bookings': 'Monitor chamber bookings',
+      'Assign staff tasks': 'Assign staff tasks',
+      'Open department reports': 'Open department reports',
+      'Open today’s appointments': 'Open today’s appointments',
+      'Register patient arrival': 'Register patient arrival',
+      'Assist video consultation': 'Assist video consultation',
+      'View shift tasks': 'View shift tasks',
+      'Manage users and roles': 'Manage users and roles',
+      'Verify doctor accounts': 'Verify doctor accounts',
+      'Monitor all bookings': 'Monitor all bookings',
+      'Review reports and audit logs': 'Review reports and audit logs'
+    };
+    if (onNavigate && routes[item]) onNavigate(routes[item]);
+    else notify(item + ' opened in preview.');
+  };
   const isPatientBooking = portal === 'Patient' && page === 'Book an appointment';
   const showAppointments = ['My appointments', 'Appointments', 'Appointments & check-in', 'All bookings', 'Monitor chamber bookings', 'Open appointment queue', 'Open today’s appointments'].includes(page);
   const showSchedule = ['Chamber & availability', 'Manage chamber timings', 'Chamber operations'].includes(page);
@@ -147,7 +172,7 @@ export default function RoleDashboard({ portal, page, onAction }) {
         {appointments.slice(0,3).map((a,i)=><div className="activity-row" key={a.id}><div className="activity-icon">{a.type==='Video'?<Video/>:<CalendarDays/>}</div><div><b>{portal==='Patient'?a.doctor+' · '+a.type:a.patient+' · '+a.doctor}</b><p>{a.place} · {a.date} · {a.time}</p></div><small>{a.status}</small></div>)}
       </div>
       <div className="panel quick-panel"><h2>{portal==='Patient'?'Book care':portal==='Doctor'?'Practice tools':portal==='Manager'?'Management tools':portal==='Staff'?'Work tools':'Administration'}</h2><p>Choose an action to open its working demo.</p>
-        {data.actions.map((item,i)=>{const Icon=iconSet[i];return <button className="quick-action" key={item} onClick={()=>onAction(item)}><span><Icon/>{item}</span><ArrowRight size={16}/></button>;})}
+        {data.actions.map((item,i)=>{const Icon=iconSet[i];return <button className="quick-action" key={item} onClick={()=>openAction(item)}><span><Icon/>{item}</span><ArrowRight size={16}/></button>;})}
       </div>
     </section>}
 
