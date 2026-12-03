@@ -89,6 +89,8 @@ export default function RoleDashboard({ portal, page, onAction }) {
     const routes = {
       'Book a chamber visit': 'Book an appointment',
       'Book a video consultation': 'Book an appointment',
+      'View medical records': 'View medical records',
+      'View prescriptions': 'View prescriptions',
       'Manage chamber timings': 'Manage chamber timings',
       'Open appointment queue': 'Open appointment queue',
       'Start scheduled video call': 'Open video consultation room',
