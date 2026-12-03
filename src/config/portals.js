@@ -6,11 +6,11 @@ const doctors = [
 ];
 
 const portalInfo = {
-  Patient: { subtitle: 'Book chamber visits or consult doctors online', items: ['Overview', 'Find a doctor', 'My appointments', 'Medical records', 'Prescriptions', 'Payments'] },
-  Doctor: { subtitle: 'Manage your chamber, patients and video consultations', items: ['Overview', 'Appointments', 'My patients', 'Prescriptions', 'Chamber & availability', 'Video consultations', 'Earnings'] },
+  Patient: { subtitle: 'Book chamber visits or consult doctors online', items: ['Overview', 'Find a doctor', 'My appointments', 'Medical records', 'Prescriptions'] },
+  Doctor: { subtitle: 'Manage your chamber, patients and video consultations', items: ['Overview', 'Appointments', 'My patients', 'Prescriptions', 'Chamber & availability', 'Video consultations'] },
   Manager: { subtitle: 'Coordinate doctors, bookings and staff operations', items: ['Overview', 'Doctor approvals', 'Appointments', 'Staff tasks', 'Chamber operations', 'Reports'] },
   Staff: { subtitle: 'Support patient visits and daily clinic operations', items: ['Overview', 'My tasks', 'Appointments & check-in', 'Attendance', 'Leave requests', 'Messages'] },
-  'Owner Admin': { subtitle: 'Platform-wide administration and oversight', items: ['Overview', 'Users & roles', 'Doctor verification', 'All bookings', 'Chamber & video operations', 'Payments & commission', 'Staff management', 'Reports & audit logs', 'Settings'] }
+  'Owner Admin': { subtitle: 'Platform-wide administration and oversight', items: ['Overview', 'Users & roles', 'Doctor verification', 'All bookings', 'Chamber & video operations', 'Staff management', 'Reports & audit logs', 'Settings'] }
 };
 
 export { doctors, portalInfo };
