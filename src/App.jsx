@@ -29,7 +29,7 @@ function App() {
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
   const [loginMethod, setLoginMethod] = useState('Email');
-  const [sessionToken, setSessionToken] = useState(() => localStorage.getItem('docbharat_session') || '');
+  const [sessionToken, setSessionToken] = useState(() => sessionStorage.getItem('docbharat_session') || '');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -39,7 +39,7 @@ function App() {
   const roleName = (role) => ({PATIENT:'Patient',DOCTOR:'Doctor',MANAGER:'Manager',STAFF:'Staff',OWNER:'Owner Admin'})[role] || 'Patient';
   useEffect(() => {
     if (!sessionToken) return;
-    fetch(apiBase + '/me', {headers:{Authorization:'Bearer ' + sessionToken}}).then(async r => { if (!r.ok) throw new Error('session_expired'); return r.json(); }).then(data => { setPortal(roleName(data.user.role)); setIsAuthenticated(true); setPage('Overview'); }).catch(() => { localStorage.removeItem('docbharat_session'); setSessionToken(''); setIsAuthenticated(false); });
+    fetch(apiBase + '/me', {headers:{Authorization:'Bearer ' + sessionToken}}).then(async r => { if (!r.ok) throw new Error('session_expired'); return r.json(); }).then(data => { setPortal(roleName(data.user.role)); setIsAuthenticated(true); setPage('Overview'); }).catch(() => { sessionStorage.removeItem('docbharat_session'); setSessionToken(''); setIsAuthenticated(false); });
   }, [sessionToken]);
   const requestOtp = async () => {
     setNotice(''); setOtpVerified(false); setOtp(''); setChallengeId('');
@@ -63,7 +63,7 @@ function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed.');
       if (!data.accessToken || !data.user?.role) throw new Error('session_not_created');
-      localStorage.setItem('docbharat_session', data.accessToken);
+      sessionStorage.setItem('docbharat_session', data.accessToken);
       setSessionToken(data.accessToken);
       setPortal(roleName(data.user.role));
       setIsAuthenticated(true);
@@ -97,7 +97,13 @@ function App() {
         <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter OTP" style={{width:'100%',height:46,border:'1px solid #d9e5e7',borderRadius:10,padding:'0 13px',fontSize:18,letterSpacing:6,textAlign:'center',marginBottom:10}}/>
         <button type="button" disabled={otpBusy||otp.length!==6} onClick={verifyOtp} style={{width:'100%',height:46,border:'1px solid #159b7b',borderRadius:10,background:'#eaf8f3',color:'#087b62',fontWeight:800,cursor:'pointer'}}>Verify & sign in</button>
       </div>}
-      <div style={{marginTop:16,padding:12,borderRadius:10,background:'#f6f9fa',color:'#71858d',fontSize:12,lineHeight:1.5}}>Preview mode is available without sign-in. Do not enter real patient information in preview.</div>
+      <div style={{marginTop:18,padding:14,borderRadius:12,background:'#f6f9fa',border:'1px solid #e5eeee'}}>
+        <b style={{display:'block',fontSize:13,color:'#315b66',marginBottom:8}}>Explore a demo workspace</b>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:7}}>
+          {Object.keys(portalInfo).map(role=><button key={role} type="button" onClick={()=>{setPortal(role);setIsAuthenticated(false);setSessionToken('');setPage('Overview');setShowLogin(false);}} style={{padding:9,border:'1px solid #dce8e8',borderRadius:9,background:'#fff',color:'#526b73',fontSize:12,fontWeight:700,cursor:'pointer'}}>{role}</button>)}
+        </div>
+        <small style={{display:'block',marginTop:9,color:'#8a9b9f',fontSize:11,lineHeight:1.5}}>Demo data only. These workspaces are previews, not real account permissions. Never enter patient information here.</small>
+      </div>
       {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
       <button type="button" onClick={()=>{setShowLogin(false);setPage('Home')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
@@ -122,7 +128,7 @@ function App() {
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
         <span>{item}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
       </button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={async()=>{try{if(sessionToken)await fetch(apiBase+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+sessionToken}})}catch{}localStorage.removeItem('docbharat_session');setSessionToken('');setIsAuthenticated(false);setShowLogin(true);setPage('Home');}}><LogOut/><span>Sign out</span></button></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={async()=>{try{if(sessionToken)await fetch(apiBase+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+sessionToken}})}catch{}sessionStorage.removeItem('docbharat_session');setSessionToken('');setIsAuthenticated(false);setShowLogin(true);setPage('Home');}}><LogOut/><span>Sign out</span></button></div>
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{portal==='Owner Admin'?'Platform Owner':portal==='Patient'?'Priya Sharma':portal==='Doctor'?'Doctor Account':portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
