@@ -409,3 +409,17 @@
 .empty-state{padding:24px;text-align:center;color:#92a1a6;font-size:11px}
 @media(max-width:1050px){.workspace-overview-grid{grid-template-columns:1fr}.workspace-form{max-width:none}}
 @media(max-width:700px){.workspace-panel{padding:16px}.workspace-form{grid-template-columns:1fr}.workspace-form>.primary-btn,.workspace-form>.field-hint,.workspace-form>.day-picker{grid-column:auto}.report-cards{grid-template-columns:1fr}.workspace-toolbar{align-items:flex-start;flex-direction:column}.workspace-search{max-width:none;width:100%}.review-row{flex-wrap:wrap}.review-info{min-width:calc(100% - 60px)}.task-create{flex-direction:column}.task-create input{max-width:none}.task-create .primary-btn{align-self:flex-start}.workspace-table{min-width:640px}}
+
+/* Pan-India operations, clinical prescription and support workflows */
+.workspace-subheading{margin:24px 0 10px;padding-top:17px;border-top:1px solid #edf1f2}
+.workspace-subheading h3{font:800 13px Manrope;color:#284853;margin:0 0 5px}
+.workspace-subheading p{font:10px 'DM Sans';color:#899ba1;margin:0;line-height:1.5}
+.workspace-form textarea{width:100%;min-height:92px;resize:vertical;border:1px solid #e1e9ec;border-radius:9px;padding:11px 12px;color:#304c58;font:11px 'DM Sans'}
+.workspace-form label:has(textarea){grid-column:1/-1}
+.workspace-form input[type=file]{height:auto;padding:10px;background:#f9fbfb}
+.region-metrics{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.region-metrics>div{padding:14px;border:1px solid #e8eff1;border-radius:10px;display:grid;gap:5px;background:#f9fbfb}
+.region-metrics b{font:700 13px Manrope;color:#28515c}
+.region-metrics small{font:10px 'DM Sans';color:#85989f}
+.prescription-list{margin-top:16px}
+@media(max-width:700px){.region-metrics{grid-template-columns:1fr}.workspace-form label:has(textarea){grid-column:auto}}
