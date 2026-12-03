@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
+import PublicHome from './features/public/PublicHome.jsx';
 import {
   Activity, ArrowRight, Bell, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, CreditCard, FileHeart, HeartPulse, Languages, LayoutDashboard,
@@ -11,7 +12,7 @@ import {
 function App() {
   const [language, setLanguage] = useState('EN');
   const [portal, setPortal] = useState('Patient');
-  const [page, setPage] = useState('Overview');
+  const [page, setPage] = useState('Home');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -24,7 +25,7 @@ function App() {
 
   const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
-  const [showLogin, setShowLogin] = useState(true);
+  const [showLogin, setShowLogin] = useState(false);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
   const [loginMethod] = useState('Email');
@@ -75,10 +76,13 @@ function App() {
       <div className="auth-status"><ShieldCheck size={18}/><div><b>Secure sign-in is being prepared</b><small>Email OTP delivery is not available for all users yet. You can safely explore the preview workspace without entering real patient information.</small></div></div>
       <button type="button" onClick={()=>{setPortal(loginRole);setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:48,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:14,fontWeight:700,cursor:'pointer',marginTop:10}}>Enter preview workspace</button>
       {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
-      <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:22}}>© 2026 DocBharat · Your health, your privacy</div>
+      <button type="button" onClick={()=>{setShowLogin(false);setPage('Home')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
+      <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
     </div>
   </div>
 </div>;
+
+  if (!showLogin && page === 'Home') return <PublicHome doctors={doctors} onPortal={(role) => { setLoginRole(role); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
