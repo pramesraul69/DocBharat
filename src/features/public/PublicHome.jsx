@@ -34,12 +34,12 @@ export default function PublicHome({ doctors = [], onPortal }) {
 
   const filtered = useMemo(() => doctors.filter(d => {
     const q = query.toLowerCase();
-    const matchesText = !q || [d.name, d.specialty, d.hospital].join(' ').toLowerCase().includes(q);
+    const matchesText = !q || [d.name, d.specialty, d.hospital, d.city].join(' ').toLowerCase().includes(q);
     const matchesSpecialty = specialty === 'All' || d.specialty.toLowerCase().includes(specialty.toLowerCase());
     const matchesLocation = !location.trim() || [d.city, d.hospital].join(' ').toLowerCase().includes(location.trim().toLowerCase());
     const matchesMode = mode === 'All doctors' || d.online === true;
     return matchesText && matchesSpecialty && matchesLocation && matchesMode;
-  }), [doctors, query, specialty, mode]);
+  }), [doctors, query, location, specialty, mode]);
 
   const scrollToDoctors = () => document.getElementById('doctor-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const submitBooking = (e) => {
