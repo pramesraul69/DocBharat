@@ -101,7 +101,7 @@ export default function RoleDashboard({ portal, page, onAction }) {
       'Assign staff tasks': 'Assign staff tasks',
       'Open department reports': 'Open department reports',
       'Open today’s appointments': 'Open today’s appointments',
-      'Register patient arrival': 'Register patient arrival',
+      'Register patient arrival': 'Open today’s appointments',
       'Assist video consultation': 'Assist video consultation',
       'View shift tasks': 'View shift tasks',
       'Manage users and roles': 'Manage users and roles',
@@ -122,6 +122,8 @@ export default function RoleDashboard({ portal, page, onAction }) {
   const showRecords = ['Medical records', 'View medical records', 'Prescriptions', 'View prescriptions'].includes(page);
   const showReports = ['Reports', 'Open department reports', 'Review reports and audit logs'].includes(page);
   const showProfile = ['Settings', 'Update doctor profile'].includes(page);
+  const showGeneric = !isOverview && !isPatientBooking && !showAppointments && !showSchedule && !showApprovals && !showTasks && !showUsers && !showVideo && !showRecords && !showReports && !showProfile;
+  const [genericDone, setGenericDone] = useState(false);
 
   return <div className="role-dashboard">
     {isOverview && <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{data.heading}</h2><p>{data.description}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} portal</span></div>}
@@ -168,6 +170,8 @@ export default function RoleDashboard({ portal, page, onAction }) {
     {showReports && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">OPERATIONS ANALYTICS</span><h2>Reports & audit overview</h2><p>Explore sample operational indicators by reporting period.</p></div><Activity/></div><label className="report-filter">Reporting period<select value={reportRange} onChange={e=>setReportRange(e.target.value)}><option>Last 7 days</option><option>Last 30 days</option><option>This quarter</option></select></label><div className="report-cards"><div><small>Appointments</small><b>{reportRange==='Last 7 days'?'148':reportRange==='Last 30 days'?'624':'1,840'}</b><span>Sample count</span></div><div><small>Chamber visits</small><b>{reportRange==='Last 7 days'?'96':'410'}</b><span>Sample count</span></div><div><small>Video visits</small><b>{reportRange==='Last 7 days'?'52':'214'}</b><span>Sample count</span></div></div></section>}
 
     {showProfile && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">WORKSPACE PREFERENCES</span><h2>{page}</h2><p>Update the visible demo profile settings.</p></div><Settings/></div><div className="workspace-form"><label>Display name<input defaultValue={portal==='Doctor'?'Doctor Account':portal==='Owner Admin'?'Platform Owner':portal+' Account'}/></label><label>Contact email<input type="email" defaultValue="demo@docbharat.example"/></label><button className="primary-btn" onClick={()=>{setProfileSaved(true);notify('Profile preview updated for this session.')}}><Save size={16}/> Save profile</button>{profileSaved&&<p className="field-hint"><CheckCircle2/> Profile changes saved in this demo.</p>}</div></section>}
+
+    {showGeneric && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">WORKSPACE TOOLS</span><h2>{page}</h2><p>Review and update this sample workspace section.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CheckCircle2/><div><b>{genericDone ? 'Section reviewed' : 'Section ready for review'}</b><p>This is a demo-only task. No real user or clinic data is changed.</p></div></div><button className="primary-btn" style={{marginTop:16}} onClick={()=>setGenericDone(v=>!v)}>{genericDone ? 'Undo review' : 'Mark section reviewed'}</button></section>}
 
     {isOverview && <section className="panel-grid">
       <div className="panel"><div className="panel-head"><div><h2>{portal==='Patient'?'Your next appointments':portal==='Doctor'?"Today's patient schedule":portal==='Manager'?'Management overview':portal==='Staff'?'Your assigned tasks':'Platform activity and oversight'}</h2><p>{data.description}</p></div></div>
