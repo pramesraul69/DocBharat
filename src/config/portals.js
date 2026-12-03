@@ -6,9 +6,11 @@ const doctors = [
 ];
 
 const portalInfo = {
-  Patient: { subtitle: 'Your health, all in one place', items: ['Overview', 'Find a doctor', 'My appointments', 'Medical records', 'Prescriptions', 'Payments'] },
-  Doctor: { subtitle: 'Care for patients, manage your practice', items: ['Overview', 'Appointments', 'My patients', 'Prescriptions', 'Availability', 'Earnings'] },
-  Manager: { subtitle: 'Coordinate your assigned department', items: ['Overview', 'Doctor approvals', 'Appointments', 'Staff tasks', 'Reports'] },
-  Staff: { subtitle: 'Your assigned work and daily tasks', items: ['Overview', 'My tasks', 'Attendance', 'Leave requests', 'Messages'] },
-  'Owner Admin': { subtitle: 'Complete platform operations and oversight', items: ['Overview', 'Users & roles', 'Doctor verification', 'Bookings', 'Payments & commission', 'Staff management', 'Reports & audit logs', 'Settings'] }
+  Patient: { subtitle: 'Book chamber visits or consult doctors online', items: ['Overview', 'Find a doctor', 'My appointments', 'Medical records', 'Prescriptions', 'Payments'] },
+  Doctor: { subtitle: 'Manage your chamber, patients and video consultations', items: ['Overview', 'Appointments', 'My patients', 'Prescriptions', 'Chamber & availability', 'Video consultations', 'Earnings'] },
+  Manager: { subtitle: 'Coordinate doctors, bookings and staff operations', items: ['Overview', 'Doctor approvals', 'Appointments', 'Staff tasks', 'Chamber operations', 'Reports'] },
+  Staff: { subtitle: 'Support patient visits and daily clinic operations', items: ['Overview', 'My tasks', 'Appointments & check-in', 'Attendance', 'Leave requests', 'Messages'] },
+  'Owner Admin': { subtitle: 'Platform-wide administration and oversight', items: ['Overview', 'Users & roles', 'Doctor verification', 'All bookings', 'Chamber & video operations', 'Payments & commission', 'Staff management', 'Reports & audit logs', 'Settings'] }
 };
+
+export { doctors, portalInfo };
