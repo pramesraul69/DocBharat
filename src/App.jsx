@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
@@ -28,12 +28,19 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
-  const [loginMethod] = useState('Email');
+  const [loginMethod, setLoginMethod] = useState('Email');
+  const [sessionToken, setSessionToken] = useState(() => localStorage.getItem('docbharat_session') || '');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [otpBusy, setOtpBusy] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
-  const apiBase = 'https://docbharat-api-production.up.railway.app';
+  const apiBase = import.meta.env.VITE_API_BASE_URL || 'https://docbharat-api-production.up.railway.app';
+  const roleName = (role) => ({PATIENT:'Patient',DOCTOR:'Doctor',MANAGER:'Manager',STAFF:'Staff',OWNER:'Owner Admin'})[role] || 'Patient';
+  useEffect(() => {
+    if (!sessionToken) return;
+    fetch(apiBase + '/me', {headers:{Authorization:'Bearer ' + sessionToken}}).then(async r => { if (!r.ok) throw new Error('session_expired'); return r.json(); }).then(data => { setPortal(roleName(data.user.role)); setIsAuthenticated(true); setPage('Overview'); }).catch(() => { localStorage.removeItem('docbharat_session'); setSessionToken(''); setIsAuthenticated(false); });
+  }, [sessionToken]);
   const requestOtp = async () => {
     setNotice(''); setOtpVerified(false); setOtp(''); setChallengeId('');
     let contact = loginContact.trim();
@@ -44,7 +51,7 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({channel:loginMethod, contact}) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'OTP could not be sent.');
-      setLoginContact(contact); setChallengeId(data.challengeId); setNotice('Email OTP sent. Please check your inbox and spam folder.');
+      setLoginContact(contact); setChallengeId(data.challengeId); setNotice((loginMethod === 'SMS' ? 'SMS' : 'Email') + ' OTP sent. Please check your ' + (loginMethod === 'SMS' ? 'messages.' : 'inbox and spam folder.'));
     } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'Email OTP error: ' + String(e?.message || 'Unknown error').slice(0, 180)); }
     finally { setOtpBusy(false); }
   };
@@ -55,7 +62,15 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({challengeId, otp}) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed.');
-      setOtpVerified(true); setNotice('OTP verified successfully. Secure account sign-in is not activated yet.');
+      if (!data.accessToken || !data.user?.role) throw new Error('session_not_created');
+      localStorage.setItem('docbharat_session', data.accessToken);
+      setSessionToken(data.accessToken);
+      setPortal(roleName(data.user.role));
+      setIsAuthenticated(true);
+      setPage('Overview');
+      setShowLogin(false);
+      setOtpVerified(true);
+      setNotice('Secure sign-in successful.');
     } catch (e) { setNotice(e.message === 'incorrect_code' ? 'OTP is incorrect. Please check and try again.' : e.message === 'code_expired_or_invalid' ? 'OTP expired. Request a new code.' : 'OTP verification failed. Please try again.'); }
     finally { setOtpBusy(false); }
   };
@@ -67,14 +82,22 @@ function App() {
         <div><div style={{fontSize:25,fontWeight:800,color:'#163b4a'}}>DocBharat</div><div style={{fontSize:10,letterSpacing:2,color:'#6c8b91',fontWeight:700}}>CARE CONNECTED</div></div>
       </div>
       <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WELCOME TO DOCBHARAT</div>
-      <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Choose your workspace</h1>
-      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Choose the workspace you want to preview. Secure sign-in will be enabled after setup is complete.</p>
-      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Select portal</label>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:20}}>
-        {Object.keys(portalInfo).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
+      <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Sign in to DocBharat</h1>
+      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Sign in securely with a one-time verification code, or explore the demo preview.</p>
+      <div className="auth-status"><ShieldCheck size={18}/><div><b>Secure OTP sign-in</b><small>Verified users receive a private session. New sign-ins are registered as patient accounts. Doctor and team access must be provisioned by DocBharat administrators.</small></div></div>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',margin:'18px 0 9px'}}>Verification method</label>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:14}}>
+        {['Email','SMS'].map(method=><button key={method} type="button" onClick={()=>{setLoginMethod(method);setChallengeId('');setOtp('');setNotice('')}} style={{padding:11,borderRadius:10,border:loginMethod===method?'2px solid #159b7b':'1px solid #dce8e8',background:loginMethod===method?'#eaf8f3':'#fff',color:'#315b66',fontWeight:700,cursor:'pointer'}}>{method}</button>)}
       </div>
-      <div className="auth-status"><ShieldCheck size={18}/><div><b>Secure sign-in is being prepared</b><small>Email OTP delivery is not available for all users yet. You can safely explore the preview workspace without entering real patient information.</small></div></div>
-      <button type="button" onClick={()=>{setPortal(loginRole);setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:48,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:14,fontWeight:700,cursor:'pointer',marginTop:10}}>Enter preview workspace</button>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>{loginMethod==='SMS'?'Mobile number (+91)':'Email address'}</label>
+      <input value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder={loginMethod==='SMS'?'9876543210':'you@example.com'} type={loginMethod==='SMS'?'tel':'email'} autoComplete={loginMethod==='SMS'?'tel':'email'} style={{width:'100%',height:46,border:'1px solid #d9e5e7',borderRadius:10,padding:'0 13px',fontSize:14,marginBottom:12}}/>
+      <button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#159b7b',color:'#fff',fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy?.7:1}}>{otpBusy?'Please wait…':'Send verification code'}</button>
+      {challengeId&&<div style={{marginTop:16}}>
+        <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>6-digit verification code</label>
+        <input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter OTP" style={{width:'100%',height:46,border:'1px solid #d9e5e7',borderRadius:10,padding:'0 13px',fontSize:18,letterSpacing:6,textAlign:'center',marginBottom:10}}/>
+        <button type="button" disabled={otpBusy||otp.length!==6} onClick={verifyOtp} style={{width:'100%',height:46,border:'1px solid #159b7b',borderRadius:10,background:'#eaf8f3',color:'#087b62',fontWeight:800,cursor:'pointer'}}>Verify & sign in</button>
+      </div>}
+      <div style={{marginTop:16,padding:12,borderRadius:10,background:'#f6f9fa',color:'#71858d',fontSize:12,lineHeight:1.5}}>Preview mode is available without sign-in. Do not enter real patient information in preview.</div>
       {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
       <button type="button" onClick={()=>{setShowLogin(false);setPage('Home')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
@@ -90,16 +113,16 @@ function App() {
       <div className="portal-label">WORKSPACE</div>
       <div className="portal-switch">
         <span className="avatar-small">{portal === 'Patient' ? 'P' : portal === 'Doctor' ? 'D' : portal === 'Staff' ? 'S' : portal === 'Manager' ? 'M' : 'O'}</span>
-        <select value={portal} onChange={e=>choosePortal(e.target.value)} aria-label="Choose portal">
+        {isAuthenticated?<b style={{fontSize:13,color:'#315b66'}}>{portal} account</b>:<select value={portal} onChange={e=>choosePortal(e.target.value)} aria-label="Choose portal">
           {Object.keys(portalInfo).map(p=><option key={p}>{p}</option>)}
-        </select><ChevronDown size={15}/>
+        </select>}<ChevronDown size={15}/>
       </div>
       <div className="portal-label nav-label">MENU</div>
       <nav>{portalInfo[portal].items.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item);setMobileOpen(false);setNotice('')}}>
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
         <span>{item}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
       </button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={()=>action('Demo sign-out is not connected yet.')}><LogOut/><span>Sign out</span></button></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={async()=>{try{if(sessionToken)await fetch(apiBase+'/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+sessionToken}})}catch{}localStorage.removeItem('docbharat_session');setSessionToken('');setIsAuthenticated(false);setShowLogin(true);setPage('Home');}}><LogOut/><span>Sign out</span></button></div>
     </aside>
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{portal==='Owner Admin'?'Platform Owner':portal==='Patient'?'Priya Sharma':portal==='Doctor'?'Doctor Account':portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
