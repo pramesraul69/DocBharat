@@ -65,16 +65,25 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const [issueTitle, setIssueTitle] = useState('');
   const [issues, setIssues] = useState([{id:1,title:'Doctor onboarding support',district:'Kolkata',status:'Open'},{id:2,title:'Patient appointment query',district:'Howrah',status:'In progress'}]);
   const [staffSupport, setStaffSupport] = useState('');
-  const [attendance, setAttendance] = useState({status:'Not checked in',checkIn:'',checkOut:''});
 
   const notify = (message) => { setNotice(message); if (onAction) onAction(message); };
   const filteredAppointments = useMemo(() => appointments.filter(a => [a.patient,a.doctor,a.type,a.status,a.place].join(' ').toLowerCase().includes(query.toLowerCase())), [appointments,query]);
   const updateAppointment = (id,status) => setAppointments(rows => rows.map(row => row.id === id ? {...row,status} : row));
   const addBooking = (event) => {
     event.preventDefault();
-    setAppointments(rows => [{id:Date.now(),patient:'Demo patient',doctor:bookingDoctor,type:bookingType,place:bookingType === 'Video' ? 'Online consultation' : clinic,date:bookingDate,time:bookingTime,status:'Waiting'},...rows]);
+    const selectedDay = new Date(bookingDate + 'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
+    const [hourText, minuteText] = bookingTime.replace(' AM','').replace(' PM','').split(':');
+    let hour = Number(hourText) % 12;
+    if (bookingTime.includes('PM')) hour += 12;
+    const slotMinutes = hour * 60 + Number(minuteText);
+    const startMinutes = Number(startTime.slice(0,2))*60 + Number(startTime.slice(3,5));
+    const endMinutes = Number(endTime.slice(0,2))*60 + Number(endTime.slice(3,5));
+    if (!days.includes(selectedDay) || slotMinutes < startMinutes || slotMinutes >= endMinutes) { notify('No available slot at this date and time. Please select another time.'); return; }
+    const slotTaken = appointments.some(a=>a.doctor===bookingDoctor&&a.date===bookingDate&&a.time===bookingTime&&a.status!=='Cancelled'&&a.status!=='Declined');
+    if (slotTaken) { notify('This time slot is already booked. Please choose another.'); return; }
+    setAppointments(rows => [{id:Date.now(),patient:'Demo patient',doctor:bookingDoctor,type:bookingType,place:bookingType === 'Video' ? 'Online consultation' : clinic,date:bookingDate,time:bookingTime,status:'Confirmed'},...rows]);
     setBookingDone(true);
-    notify('Appointment request entered the doctor queue automatically. Staff and managers do not confirm bookings.');
+    notify('Available slot matched. Appointment confirmed automatically.');
   };
   const toggleDay = day => setDays(old => old.includes(day) ? old.filter(d=>d!==day) : [...old,day]);
   const addTask = event => { event.preventDefault(); if (!newTask.trim()) return; setTasks(old=>[...old,{id:Date.now(),title:newTask.trim(),detail:'Newly assigned · Today',done:false}]); setNewTask(''); notify('Task added to the demo work queue.'); };
@@ -87,8 +96,8 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     'Open video consultation room':'Video consultations','Start scheduled video call':'Video consultations',
     'Update doctor profile':'Settings','Review doctor applications':'Doctor approvals',
     'Monitor chamber bookings':'Appointments','Assign staff tasks':'Staff tasks',
-    'Open department reports':'Reports','Open today’s appointments':'Appointments & check-in',
-    'Register patient arrival':'Appointments & check-in','Assist video consultation':'Video consultations',
+    'Open department reports':'Reports','Open today’s appointments':'Appointments',
+    'Register patient arrival':'Appointments','Assist video consultation':'Video consultations',
     'View shift tasks':'My tasks','Manage users and roles':'Users & roles',
     'Verify doctor accounts':'Doctor verification','Monitor all bookings':'All bookings',
     'Review reports and audit logs':'Reports & audit logs'
@@ -128,20 +137,20 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     </>}
 
     {isBooking && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PATIENT SERVICES</span><h2>Book an appointment</h2><p>Choose a specialist and select how you would like to consult.</p></div><CalendarCheck/></div>
-      {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment request created</b><p>Your request is now waiting in the doctor's queue. Staff and managers do not approve or confirm it in this preview.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
+      {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment confirmed automatically</b><p>The selected time matched the doctor's preview availability. No manual acceptance is required in this workflow.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
       <form className="workspace-form" onSubmit={addBooking}>
         <label>Choose doctor<select required value={bookingDoctor} onChange={e=>setBookingDoctor(e.target.value)}>{doctors.map(d=><option key={d}>{d}</option>)}</select></label>
         <label>Consultation type<select value={bookingType} onChange={e=>setBookingType(e.target.value)}><option>Chamber</option><option>Video</option></select></label>
         {bookingType==='Chamber'&&<label>Clinic / chamber<select value={clinic} onChange={e=>setClinic(e.target.value)}><option>City Heart Centre</option><option>SkinCare Clinic</option><option>Little Steps Hospital</option></select></label>}
         <label>Preferred date<input type="date" min="2026-12-04" required value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label>
         <label>Preferred time<select value={bookingTime} onChange={e=>setBookingTime(e.target.value)}>{['09:00 AM','10:30 AM','12:00 PM','02:30 PM','04:30 PM','05:00 PM'].map(t=><option key={t}>{t}</option>)}</select></label>
-        <button className="primary-btn" type="submit"><CalendarDays size={16}/> Send to doctor queue</button>
+        <button className="primary-btn" type="submit"><CalendarDays size={16}/> Confirm available slot</button>
       </form>}
     </section>}
 
-    {showAppointments && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR-LED APPOINTMENT FLOW</span><h2>{page}</h2><p>Bookings enter the waiting queue automatically. Only the assigned doctor can accept or decline; staff can record patient arrival only.</p></div><CalendarDays/></div>
+    {showAppointments && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR-LED APPOINTMENT FLOW</span><h2>{page}</h2><p>Available slots are checked against working days, hours and existing bookings. Valid bookings are confirmed automatically; staff and managers cannot accept or reject appointments.</p></div><CalendarDays/></div>
       <div className="workspace-toolbar"><div className="workspace-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search patient, doctor, clinic or status"/></div><span>{filteredAppointments.length} appointments</span></div>
-      <div className="data-table-wrap"><table className="workspace-table"><thead><tr><th>Patient</th><th>Doctor</th><th>Visit type</th><th>Date & time</th><th>Status</th><th>{portal==='Doctor'?'Doctor decision':portal==='Staff'?'Arrival check-in':'Workflow'}</th></tr></thead><tbody>{filteredAppointments.filter(a=>portal!=='Doctor'||a.doctor==='Dr. Ananya Sen').map(a=><tr key={a.id}><td><b>{a.patient}</b><small>{a.place}</small></td><td>{a.doctor}</td><td><span className="type-chip">{a.type==='Video'?<Video/>:<Building2/>}{a.type}</span></td><td>{a.date}<small>{a.time}</small></td><td><span className={'status-chip '+a.status.toLowerCase().replace(/\s+/g,'-')}>{a.status}</span></td><td>{portal==='Doctor' ? <select className="table-status-select" aria-label={'Doctor decision '+a.patient} value={a.status} onChange={e=>updateAppointment(a.id,e.target.value)}>{['Waiting','Confirmed','Declined','Completed'].map(s=><option key={s}>{s}</option>)}</select> : portal==='Staff' ? (a.status==='Confirmed' ? <button className="secondary-btn" onClick={()=>updateAppointment(a.id,'Checked in')}>Check in patient</button> : <span className="field-hint">{a.status==='Checked in'?'Patient checked in':'Waiting for doctor decision'}</span>) : <span className="field-hint">Read only · Doctor controls booking</span>}</td></tr>)}</tbody></table>{filteredAppointments.length===0&&<p className="empty-state">No appointments match your search.</p>}</div>
+      <div className="data-table-wrap"><table className="workspace-table"><thead><tr><th>Patient</th><th>Doctor</th><th>Visit type</th><th>Date & time</th><th>Status</th><th>{portal==='Doctor'?'Doctor decision':portal==='Staff'?'Arrival check-in':'Workflow'}</th></tr></thead><tbody>{filteredAppointments.filter(a=>portal!=='Doctor'||a.doctor==='Dr. Ananya Sen').map(a=><tr key={a.id}><td><b>{a.patient}</b><small>{a.place}</small></td><td>{a.doctor}</td><td><span className="type-chip">{a.type==='Video'?<Video/>:<Building2/>}{a.type}</span></td><td>{a.date}<small>{a.time}</small></td><td><span className={'status-chip '+a.status.toLowerCase().replace(/\s+/g,'-')}>{a.status}</span></td><td>{portal==='Doctor' ? <span className="field-hint">System status · {a.status}</span> : <span className="field-hint">Automatic booking · read only</span>}</td></tr>)}</tbody></table>{filteredAppointments.length===0&&<p className="empty-state">No appointments match your search.</p>}</div>
     </section>}
 
     {showSchedule && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINIC MANAGEMENT</span><h2>Chamber & availability</h2><p>Manage your practice location, weekly availability and consultation hours.</p></div><Clock3/></div>
@@ -178,6 +187,6 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
 
     {showSettings && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PROFILE & PREFERENCES</span><h2>Workspace settings</h2><p>Update the sample profile shown in this preview.</p></div><Settings/></div><div className="workspace-form"><label>Display name<input value={profileName} onChange={e=>{setProfileName(e.target.value);setSaved(false)}}/></label>{portal==='Doctor'&&<><label>Specialty<input value={specialty} onChange={e=>{setSpecialty(e.target.value);setSaved(false)}}/></label><label>Consultation fee (₹)<input type="number" min="0" value={fee} onChange={e=>{setFee(e.target.value);setSaved(false)}}/></label></>}<button className="primary-btn" onClick={()=>{setSaved(true);notify('Profile changes saved in this browser preview only.')}}><Save size={16}/> Save profile</button>{saved&&<p className="field-hint"><CheckCircle2/> Preview profile saved: {profileName}{portal==='Doctor'?' · '+specialty+' · ₹'+fee:''}</p>}</div></section>}
 
-    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showPrescriptions&&!showRegionalOps&&!showStaffSupport&&!showAttendance&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
+    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showPrescriptions&&!showRegionalOps&&!showStaffSupport&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
   </div>;
 }
