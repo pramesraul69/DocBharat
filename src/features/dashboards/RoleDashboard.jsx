@@ -104,7 +104,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const showRecords = page === 'Medical records';
   const showPrescriptions = page === 'Prescriptions';
   const showRegionalOps = portal === 'Manager' && ['Regional operations','District network','Staff management','Support & issues'].includes(page);
-  const showStaffSupport = portal === 'Staff' && ['Messages','Help & support'].includes(page);
+  const showStaffSupport = portal === 'Staff' && ['Messages','Help & support','Doctor support','Patient support'].includes(page);
   const showReports = ['Reports','Reports & audit logs'].includes(page);
   const showSettings = ['Settings'].includes(page);
 
