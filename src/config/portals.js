@@ -6,11 +6,11 @@ const doctors = [
 ];
 
 const portalInfo = {
-  Patient: { subtitle: 'Book chamber visits or consult doctors online', items: ['Overview', 'Find a doctor', 'My appointments', 'Medical records', 'Prescriptions'] },
-  Doctor: { subtitle: 'Manage your chamber, patients and video consultations', items: ['Overview', 'Appointments', 'My patients', 'Prescriptions', 'Chamber & availability', 'Video consultations'] },
-  Manager: { subtitle: 'Coordinate doctors, bookings and staff operations', items: ['Overview', 'Doctor approvals', 'Appointments', 'Staff tasks', 'Chamber operations', 'Reports'] },
-  Staff: { subtitle: 'Support patient visits and daily clinic operations', items: ['Overview', 'My tasks', 'Appointments & check-in', 'Attendance', 'Leave requests', 'Messages'] },
-  'Owner Admin': { subtitle: 'Platform-wide administration and oversight', items: ['Overview', 'Users & roles', 'Doctor verification', 'All bookings', 'Chamber & video operations', 'Staff management', 'Reports & audit logs', 'Settings'] }
+  Patient: { subtitle: 'Find doctors across India, book chamber visits or consult online', items: ['Overview', 'Find a doctor', 'My appointments', 'Medical records', 'Prescriptions'] },
+  Doctor: { subtitle: 'Manage your clinical practice, patients and prescriptions', items: ['Overview', 'Appointments', 'My patients', 'Prescriptions', 'Chamber & availability', 'Video consultations', 'Settings'] },
+  Manager: { subtitle: 'Manage assigned states, districts, regional teams and support operations', items: ['Overview', 'Regional operations', 'District network', 'Appointments', 'Staff management', 'Staff tasks', 'Support & issues', 'Reports'] },
+  Staff: { subtitle: 'Assist patients and doctors, resolve service issues and coordinate support', items: ['Overview', 'My tasks', 'Doctor support', 'Patient support', 'Leave requests', 'Messages'] },
+  'Owner Admin': { subtitle: 'Pan-India platform governance, verification and performance oversight', items: ['Overview', 'Users & roles', 'Doctor verification', 'All bookings', 'State & district network', 'Manager management', 'Staff management', 'Reports & audit logs', 'Settings'] }
 };
 
 export { doctors, portalInfo };
