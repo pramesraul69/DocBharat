@@ -18,12 +18,12 @@ const portalData = {
   Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','2','Your next appointments'],['Saved doctors','4','Your preferred specialists'],['Health records','8','Documents in your file'],['Prescriptions','3','Recent prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
   Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'8','5 chamber · 3 video'],['Waiting patients','3','Require your attention'],['Video consultations','3','Scheduled today'],['Availability','Open','Next slot 4:30 PM']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
   Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','24','Across assigned districts'],['Bookings today','148','All consultation types'],['Staff assigned','18','Regional support team'],['Open support issues','9','3 need escalation']], actions: ['Manage district network','Monitor chamber bookings','Manage regional staff','Resolve support issues'] },
-  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Appointments to assist','16','Chamber and video'],['Doctor support requests','5','Need assistance'],['Tasks assigned','6','2 due today'],['Shift status','On duty','Today']], actions: ['Open today’s appointments','Register patient arrival','Assist video consultation','Get help'] },
+  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','16','Patient and doctor queries'],['Doctor support requests','5','Need assistance'],['Tasks assigned','6','2 due today'],['Open escalations','2','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
   'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','12,840','Illustrative demo figure'],['Active doctors','486','18 reviews pending'],['Appointments','2,416','Chamber and video'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Monitor all bookings','Review reports and audit logs'] }
 };
 const iconSet = [CalendarDays, Users, Video, ClipboardList];
 const initialTasks = [
-  { id: 1, title: 'Confirm patient arrival', detail: 'Aarav Sharma · 10:30 AM', done: false },
+  { id: 1, title: 'Respond to doctor support request', detail: 'Regional support queue · Today', done: false },
   { id: 2, title: 'Prepare video consultation', detail: 'Diya Roy · 12:00 PM', done: false },
   { id: 3, title: 'Update appointment notes', detail: 'Follow-up visit · 2:30 PM', done: true }
 ];
@@ -97,7 +97,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     'Update doctor profile':'Settings','Review doctor applications':'Doctor approvals',
     'Monitor chamber bookings':'Appointments','Assign staff tasks':'Staff tasks',
     'Open department reports':'Reports','Open today’s appointments':'Appointments',
-    'Register patient arrival':'Appointments','Assist video consultation':'Video consultations',
+    'Register patient arrival':'Appointments', 'Support a doctor':'Doctor support', 'Help a patient':'Patient support','Assist video consultation':'Video consultations',
     'View shift tasks':'My tasks','Manage users and roles':'Users & roles',
     'Verify doctor accounts':'Doctor verification','Monitor all bookings':'All bookings',
     'Review reports and audit logs':'Reports & audit logs'
