@@ -105,7 +105,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const openAction = item => onNavigate?.(routes[item] || item);
   const isOverview = page === 'Overview';
   const isBooking = portal === 'Patient' && page === 'Book an appointment';
-  const showAppointments = ['My appointments','Appointments','Appointments & check-in','All bookings'].includes(page);
+  const showAppointments = portal !== 'Staff' && ['My appointments','Appointments','All bookings'].includes(page);
   const showSchedule = ['Chamber & availability','Chamber operations'].includes(page);
   const showApprovals = portal === 'Owner Admin' && page === 'Doctor verification';
   const showTasks = ['My tasks','Staff tasks'].includes(page);
@@ -115,7 +115,6 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const showPrescriptions = page === 'Prescriptions';
   const showRegionalOps = portal === 'Manager' && ['Regional operations','District network','Staff management','Support & issues'].includes(page);
   const showStaffSupport = portal === 'Staff' && ['Messages','Help & support','Doctor support','Patient support'].includes(page);
-  const showAttendance = portal === 'Staff' && page === 'Attendance';
   const showReports = ['Reports','Reports & audit logs'].includes(page);
   const showSettings = ['Settings'].includes(page);
 
@@ -126,8 +125,8 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
       <section className="stats-grid dashboard-stats">{data.metrics.map((metric,i)=>{const Icon=iconSet[i];return <div className="stat-card" key={metric[0]}><div className="stat-icon"><Icon/></div><div className="stat-text"><small>{metric[0]}</small><b>{metric[1]}</b><span>{metric[2]}</span></div></div>;})}</section>
       <div className="workspace-overview-grid">
         <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>{portal==='Patient'?'Upcoming appointments':portal==='Doctor'?'Today’s schedule':portal==='Staff'?'My work queue':portal==='Manager'?'Operational activity':'Platform activity'}</h2><p>{portal==='Patient'?'Keep track of your next visits and consultation details.':'A live-style preview of the most important work in this portal.'}</p></div><CalendarDays/></div>
-          <div className="overview-list">{(portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
-          <button className="workspace-link" onClick={()=>onNavigate?.(portal==='Patient'?'My appointments':portal==='Staff'?'Appointments & check-in':'Appointments')}>Open appointment list <ArrowRight size={15}/></button>
+          <div className="overview-list">{portal==='Staff' ? tasks.slice(0,3).map(task=><div className="overview-list-row" key={task.id}><div className="overview-list-icon"><ClipboardList/></div><div className="overview-list-main"><b>{task.title}</b><small>{task.detail}</small></div><span className={'status-chip '+(task.done?'confirmed':'waiting')}>{task.done?'Done':'Pending'}</span></div>) : (portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
+          <button className="workspace-link" onClick={()=>onNavigate?.(portal==='Patient'?'My appointments':portal==='Staff'?'My tasks':'Appointments')}>{portal==='Staff'?'View my tasks':'Open appointment list'} <ArrowRight size={15}/></button>
         </section>
         <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">QUICK ACCESS</span><h2>Common tasks</h2><p>Go directly to the tools you use most.</p></div><Activity/></div>
           <div className="overview-quick-actions">{data.actions.map((item,i)=><button key={item} onClick={()=>openAction(item)}><span>{[<CalendarCheck/>,<Video/>,<FileHeart/>,<Settings/>][i]}</span>{item}<ChevronRight size={16}/></button>)}</div>
