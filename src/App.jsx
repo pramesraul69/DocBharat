@@ -57,7 +57,7 @@ function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'OTP could not be sent.');
       setLoginContact(contact); setChallengeId(data.challengeId); setNotice('Email OTP sent. Please check your inbox and spam folder.');
-    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'Email OTP request failed. Please check the email address and try again.'); }
+    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'Email OTP error: ' + String(e?.message || 'Unknown error').slice(0, 180)); }
     finally { setOtpBusy(false); }
   };
   const verifyOtp = async () => {
