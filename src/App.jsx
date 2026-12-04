@@ -64,7 +64,7 @@ function App() {
         body: JSON.stringify({ contact })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'whatsapp_delivery_failed');
+      if (!res.ok) { const err = new Error(data.error || 'whatsapp_delivery_failed'); err.providerCode = data.providerCode || null; err.providerSubcode = data.providerSubcode || null; throw err; }
       setLoginContact(contact);
       setChallengeId(data.challengeId);
       setOtpSent(true);
@@ -76,7 +76,7 @@ function App() {
         please_wait_before_resending: 'নতুন OTP চাওয়ার আগে ৬০ সেকেন্ড অপেক্ষা করুন।',
         invalid_contact: 'সঠিক WhatsApp নম্বর দিন।'
       };
-      setNotice(messages[e.message] || 'OTP পাঠানো যায়নি। আবার চেষ্টা করুন।');
+      setNotice(messages[e.message] || (e.providerCode ? `Meta WhatsApp error ${e.providerCode}${e.providerSubcode ? `/${e.providerSubcode}` : ''}। নম্বর, approved template ও token permission যাচাই করতে হবে।` : 'OTP পাঠানো যায়নি। আবার চেষ্টা করুন।'));
     } finally { setOtpBusy(false); }
   };
 
