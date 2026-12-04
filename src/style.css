@@ -469,3 +469,5 @@
 .public-language{margin-right:8px;padding:7px 9px}
 .public-language select{min-width:82px}
 @media(max-width:700px){.language-picker{padding:6px 8px;gap:4px}.language-picker select{min-width:65px;font-size:11px}.public-language{margin:0 6px 0 0}.public-language select{min-width:70px}}
+
+.auth-card{position:relative}.auth-language{position:absolute;right:28px;top:22px;z-index:2}
