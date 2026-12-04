@@ -97,7 +97,7 @@ function App() {
       setCurrentUser(data.user);
       const roleMap = { PATIENT:'Patient', DOCTOR:'Doctor', STAFF:'Staff', MANAGER:'Manager', OWNER:'Owner Admin' };
       setPortal(roleMap[data.user.role] || 'Patient');
-      setPage(loginRole==='Doctor applicant'?'Doctor registration':postLoginPage); setOtpVerified(true); setShowLogin(false); setNotice('Secure sign-in successful.'); setPostLoginPage('Overview');
+      setPage(loginRole==='Doctor applicant'?'Apply as Doctor':postLoginPage); setOtpVerified(true); setShowLogin(false); setNotice('Secure sign-in successful.'); setPostLoginPage('Overview');
     } catch (e) { setNotice(e.message === 'incorrect_code' ? 'OTP is incorrect. Please check and try again.' : e.message === 'code_expired_or_invalid' ? 'OTP expired. Request a new code.' : e.message === 'role_mismatch' ? 'This contact belongs to a different DocBharat role. Choose the correct portal.' : e.message === 'account_not_provisioned' ? 'This portal account has not been created by DocBharat Admin yet. Contact your administrator.' : 'OTP verification failed. Please try again.'); }
     finally { setOtpBusy(false); }
   };
@@ -112,7 +112,7 @@ function App() {
       <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Choose your workspace</h1>
       <p style={{color:'#71858d',fontSize:14,margin:'0 0 18px'}}>Choose your portal. Doctors can register themselves; clinical access starts only after a Manager approves the application.</p>
       <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>Your DocBharat portal</label>
-      <select value={loginRole} onChange={e=>{const next=e.target.value;setLoginRole(next);setPostLoginPage(next==='Doctor applicant'?'Doctor registration':'Overview');setChallengeId('');setOtp('');setNotice('')}} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:14,color:'#31545d'}}>
+      <select value={loginRole} onChange={e=>{const next=e.target.value;setLoginRole(next);setPostLoginPage(next==='Doctor applicant'?'Apply as Doctor':'Overview');setChallengeId('');setOtp('');setNotice('')}} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:14,color:'#31545d'}}>
         <option value="Patient">Patient</option><option value="Doctor applicant">Doctor registration (new doctor)</option><option value="Doctor">Approved Doctor login</option><option value="Manager">Manager</option><option value="Staff">Staff</option><option value="Owner Admin">Owner Admin</option>
       </select>
       {(loginRole==='Patient'||loginRole==='Doctor applicant')&&<><label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>Full name <span style={{fontWeight:400,color:'#8ca0a5'}}>(for new accounts)</span></label><input value={loginName} onChange={e=>setLoginName(e.target.value)} maxLength={100} placeholder="Your full name" autoComplete="name" style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12}}/></>}
@@ -132,7 +132,7 @@ function App() {
   </div>
 </div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome doctors={liveDoctorProfiles} onPortal={(role) => { const doctorApply=role==='Doctor'; setLoginRole(doctorApply?'Doctor applicant':role); setPostLoginPage(doctorApply?'Doctor registration':'Overview'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome doctors={liveDoctorProfiles} onPortal={(role) => { const doctorApply=role==='Doctor'; setLoginRole(doctorApply?'Doctor applicant':role); setPostLoginPage(doctorApply?'Apply as Doctor':'Overview'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
