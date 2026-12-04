@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from './lib/api.js';
-import { doctors, portalInfo } from './config/portals.js';
+import { portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
 import {
@@ -20,9 +20,6 @@ function App() {
   const [notice, setNotice] = useState('');
   const [accessToken, setAccessToken] = useState(() => window.localStorage.getItem('docbharat_access_token') || '');
   const [liveDoctorProfiles, setLiveDoctorProfiles] = useState([]);
-  const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [showBooking, setShowBooking] = useState(false);
-  const [booked, setBooked] = useState(false);
   const isBn = language === 'বাংলা';
   const filtered = useMemo(() => liveDoctorProfiles.filter(d => `${d.name} ${d.specialty} ${d.hospital}`.toLowerCase().includes(search.toLowerCase())), [search, liveDoctorProfiles]);
 
@@ -123,7 +120,6 @@ function App() {
       <button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#159b7b',color:'#fff',fontWeight:700,cursor:'pointer'}}>{otpBusy?'Please wait…':'Send OTP'}</button>
       {challengeId&&<><label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',margin:'16px 0 8px'}}>6-digit verification code</label><input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter OTP" style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',letterSpacing:5}}/><button type="button" disabled={otpBusy||otp.length!==6} onClick={verifyOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#173b49',color:'#fff',fontWeight:700,cursor:'pointer',marginTop:10}}>{otpBusy?'Verifying…':'Verify & sign in'}</button></>}
       <div className="auth-status" style={{marginTop:16}}><ShieldCheck size={18}/><div><b>Role-based access</b><small>Your account role comes from DocBharat. You cannot select Manager, Staff, Doctor or Owner Admin privileges yourself.</small></div></div>
-      <button type="button" onClick={()=>{setPortal('Patient');setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:44,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer',marginTop:12}}>Continue with demo preview</button>
       {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
       <button type="button" onClick={()=>{setShowLogin(false);setPage('Home')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
@@ -164,7 +160,7 @@ function App() {
         <footer><span>© 2026 DocBharat</span><span><ShieldCheck size={14}/> Your health information deserves privacy</span><span>Help · Privacy · Terms</span></footer>
       </div>
     </main>
-    {showBooking&&<div className="modal-backdrop" onClick={()=>setShowBooking(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowBooking(false)}><X/></button>{booked?<><div className="success-mark"><CheckCircle2/></div><h2>Request received</h2><p>Your demo appointment request has been recorded on this screen only. No real booking or payment was made.</p><button className="primary-btn full" onClick={()=>setShowBooking(false)}>Done</button></>:<><div className="eyebrow">APPOINTMENT REQUEST</div><h2>Book a consultation</h2><div className="selected-doc"><div className={`doc-avatar ${selectedDoctor?.color}`}>{selectedDoctor?.initials}</div><div><b>{selectedDoctor?.name}</b><small>{selectedDoctor?.specialty} · {selectedDoctor?.fee}</small></div></div><label>Appointment type</label><select className="field"><option>In-clinic visit</option><option>Video consultation (demo)</option></select><label>Preferred date</label><input className="field" type="date"/><label>Preferred time</label><select className="field"><option>10:30 AM</option><option>12:00 PM</option><option>4:30 PM</option></select><button className="primary-btn full" onClick={()=>setBooked(true)}>Submit demo request <ArrowRight size={17}/></button><p className="modal-footnote">Demo only — live booking and payments are not connected.</p></>}</div></div>}
+
   </div>;
 }
 
