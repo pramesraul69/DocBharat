@@ -68,7 +68,7 @@ function App() {
   const signOut = async () => {
     try { if (accessToken) await apiRequest('/auth/logout', accessToken, {method:'POST'}); } catch {}
     window.localStorage.removeItem('docbharat_access_token');
-    setAccessToken(''); setCurrentUser(null); setOtp(''); setChallengeId(''); setOtpVerified(false);
+    setAccessToken(''); setCurrentUser(null); setOtp(''); setChallengeId(''); setOtpVerified(false); setDemoMode(false);
     setPortal('Patient'); setPage('Home'); setNotice('You have signed out.');
   };
   const requestOtp = async () => {
