@@ -20,6 +20,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [accessToken, setAccessToken] = useState(() => window.localStorage.getItem('docbharat_access_token') || '');
   const [liveDoctorProfiles, setLiveDoctorProfiles] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
   const isBn = language === 'বাংলা';
   const filtered = useMemo(() => liveDoctorProfiles.filter(d => `${d.name} ${d.specialty} ${d.hospital}`.toLowerCase().includes(search.toLowerCase())), [search, liveDoctorProfiles]);
 
@@ -55,15 +56,17 @@ function App() {
     apiRequest('/me', accessToken).then(({user}) => {
       const roleMap = { PATIENT:'Patient', DOCTOR:'Doctor', STAFF:'Staff', MANAGER:'Manager', OWNER:'Owner Admin' };
       if (user?.role && roleMap[user.role]) setPortal(roleMap[user.role]);
+      setCurrentUser(user || null);
     }).catch(() => {
       window.localStorage.removeItem('docbharat_access_token');
       setAccessToken('');
+      setCurrentUser(null);
     });
   }, [accessToken]);
   const signOut = async () => {
     try { if (accessToken) await apiRequest('/auth/logout', accessToken, {method:'POST'}); } catch {}
     window.localStorage.removeItem('docbharat_access_token');
-    setAccessToken(''); setOtp(''); setChallengeId(''); setOtpVerified(false);
+    setAccessToken(''); setCurrentUser(null); setOtp(''); setChallengeId(''); setOtpVerified(false);
     setPortal('Patient'); setPage('Home'); setNotice('You have signed out.');
   };
   const requestOtp = async () => {
@@ -90,6 +93,7 @@ function App() {
       if (!data.accessToken || !data.user) throw new Error('session_not_created');
       window.localStorage.setItem('docbharat_access_token', data.accessToken);
       setAccessToken(data.accessToken);
+      setCurrentUser(data.user);
       const roleMap = { PATIENT:'Patient', DOCTOR:'Doctor', STAFF:'Staff', MANAGER:'Manager', OWNER:'Owner Admin' };
       setPortal(roleMap[data.user.role] || 'Patient');
       setPage('Overview'); setOtpVerified(true); setShowLogin(false); setNotice('Secure sign-in successful.');
@@ -147,9 +151,9 @@ function App() {
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={signOut}><LogOut/><span>Sign out</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{portal==='Owner Admin'?'Platform Owner':portal==='Patient'?'Priya Sharma':portal==='Doctor'?'Doctor Account':portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{currentUser?.name || (portal==='Owner Admin'?'Platform Owner':portal+' account')}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
       <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, আপনার স্বাস্থ্যসেবায়':'Good day, '+(portal==='Patient'?'Priya':portal==='Owner Admin'?'there':portal)) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
+        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, আপনার স্বাস্থ্যসেবায়':'Good day, '+(currentUser?.name || (portal==='Owner Admin'?'there':portal))) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
         {page==='Find a doctor'?<>
           <section className="hero"><div className="hero-copy"><span className="hero-tag"><HeartPulse size={14}/> HEALTHCARE, MADE EASIER</span><h2>Better health starts<br/>with the right doctor.</h2><p>Find trusted specialists, book appointments and get care from wherever you are.</p><div className="searchbar"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setSearch(query)} placeholder="Search doctor, speciality or clinic"/><button onClick={()=>setSearch(query)}>Search</button></div><div className="hero-points"><span><CheckCircle2/> Verified doctors</span><span><CheckCircle2/> Easy appointments</span><span><CheckCircle2/> Online consultations</span></div></div><div className="hero-art"><div className="art-circle"><div className="doctor-illustration"><Stethoscope size={62}/><span>+</span></div></div><div className="float-card top"><ShieldCheck/><div><b>Verified care</b><small>Trusted professionals</small></div></div><div className="float-card bottom"><Video/><div><b>Online consultation</b><small>Care from home</small></div></div></div></section>
