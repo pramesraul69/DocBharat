@@ -121,7 +121,7 @@ export default function RoleDashboard({ portal, page, language = 'English', onAc
   const showSettings = ['Settings'].includes(page);
 
   return <div className="role-dashboard">
-    <div className="workspace-preview-banner"><ShieldCheck size={16}/><span><b>{t('Preview workspace',language)}</b> — {language==='বাংলা'?'ড্যাশবোর্ডের সংখ্যা, অ্যাপয়েন্টমেন্ট ও নমুনা কাজ কেবল প্রিভিউ। আসল রোগী, ডাক্তার, বুকিং ও পেমেন্টের তথ্য এখনো সংযুক্ত নয়।':language==='हिन्दी'?'डैशबोर्ड के आँकड़े, अपॉइंटमेंट और नमूना कार्य केवल प्रीव्यू हैं। वास्तविक मरीज़, डॉक्टर, बुकिंग और भुगतान डेटा अभी कनेक्ट नहीं हैं।':'Dashboard numbers, appointments and sample task records are illustrative only. Live patient, doctor, booking and payment data are not connected yet.'}</span></div>
+    <div className="workspace-preview-banner"><ShieldCheck size={16}/><span><b>{t('Preview workspace',language)}</b> — {'Dashboard numbers, appointments and sample task records are illustrative only. Live patient, doctor, booking and payment data are not connected yet.'}</span></div>
     {notice && <div className="workspace-notice"><CheckCircle2 size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}>Dismiss</button></div>}
     {isOverview && <>
       <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{t(data.heading,language)}</h2><p>{t(data.description,language)}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} workspace</span></div>
