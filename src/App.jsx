@@ -117,7 +117,7 @@ function App() {
       <div className="portal-label">WORKSPACE</div>
       <div className="portal-switch">
         <span className="avatar-small">{portal === 'Patient' ? 'P' : portal === 'Doctor' ? 'D' : portal === 'Staff' ? 'S' : portal === 'Manager' ? 'M' : 'O'}</span>
-        <select value={portal} onChange={e=>choosePortal(e.target.value)} aria-label="Choose portal">
+        <select value={portal} onChange={e=>choosePortal(e.target.value)} aria-label="Choose portal" disabled={!!accessToken}>
           {Object.keys(portalInfo).map(p=><option key={p}>{p}</option>)}
         </select><ChevronDown size={15}/>
       </div>
