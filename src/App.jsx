@@ -70,7 +70,7 @@ function App() {
     if (!challengeId || !/^[0-9]{6}$/.test(otp)) { setNotice('Enter the 6-digit OTP.'); return; }
     setOtpBusy(true); setNotice('');
     try {
-      const res = await fetch(apiBase + '/auth/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({challengeId, otp}) });
+      const res = await fetch(apiBase + '/auth/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({challengeId, otp, portalRole:({Patient:'PATIENT',Doctor:'DOCTOR',Manager:'MANAGER',Staff:'STAFF','Owner Admin':'OWNER'})[loginRole] || 'PATIENT'}) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed.');
       if (!data.accessToken || !data.user) throw new Error('session_not_created');
@@ -79,7 +79,7 @@ function App() {
       const roleMap = { PATIENT:'Patient', DOCTOR:'Doctor', STAFF:'Staff', MANAGER:'Manager', OWNER:'Owner Admin' };
       setPortal(roleMap[data.user.role] || 'Patient');
       setPage('Overview'); setOtpVerified(true); setShowLogin(false); setNotice('Secure sign-in successful.');
-    } catch (e) { setNotice(e.message === 'incorrect_code' ? 'OTP is incorrect. Please check and try again.' : e.message === 'code_expired_or_invalid' ? 'OTP expired. Request a new code.' : 'OTP verification failed. Please try again.'); }
+    } catch (e) { setNotice(e.message === 'incorrect_code' ? 'OTP is incorrect. Please check and try again.' : e.message === 'code_expired_or_invalid' ? 'OTP expired. Request a new code.' : e.message === 'role_mismatch' ? 'This contact belongs to a different DocBharat role. Choose the correct portal.' : e.message === 'account_not_provisioned' ? 'This portal account has not been created by DocBharat Admin yet. Contact your administrator.' : 'OTP verification failed. Please try again.'); }
     finally { setOtpBusy(false); }
   };
 
@@ -91,7 +91,11 @@ function App() {
       </div>
       <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WELCOME TO DOCBHARAT</div>
       <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Choose your workspace</h1>
-      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Choose the workspace you want to preview. Secure sign-in will be enabled after setup is complete.</p>
+      <p style={{color:'#71858d',fontSize:14,margin:'0 0 18px'}}>Select your registered portal. Access is granted only when your verified account has that role.</p>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>Your DocBharat portal</label>
+      <select value={loginRole} onChange={e=>{setLoginRole(e.target.value);setChallengeId('');setOtp('');setNotice('')}} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:14,color:'#31545d'}}>
+        <option value="Patient">Patient</option><option value="Doctor">Doctor</option><option value="Manager">Manager</option><option value="Staff">Staff</option><option value="Owner Admin">Owner Admin</option>
+      </select>
       <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Sign in with</label>
       <select value={loginMethod} onChange={e=>setLoginMethod(e.target.value)} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12,color:'#31545d'}}>
         <option value="Email">Email OTP</option><option value="SMS">Mobile OTP</option>
