@@ -11,19 +11,12 @@ import {
 const portalData = {
   Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','—','Live appointments'],['Saved doctors','—','Your saved specialists'],['Health records','—','Your uploaded documents'],['Prescriptions','—','Your prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
   Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'—','Live schedule'],['Waiting patients','—','Live waiting list'],['Video consultations','—','Scheduled video visits'],['Availability','Not set','Set your working hours']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
-  Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','24','Across assigned districts'],['Staff assigned','18','Regional support team'],['Open support issues','9','3 need escalation'],['Tasks in progress','16','Across your assigned region']], actions: ['Manage district network','Manage regional staff','Resolve support issues','Review reports'] },
-  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','16','Patient and doctor queries'],['Doctor support requests','5','Need assistance'],['Tasks assigned','6','2 due today'],['Open escalations','2','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
+  Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','—','Verified doctors in assigned districts'],['Staff assigned','—','Assigned regional support team'],['Open support issues','—','Live regional support tickets'],['Tasks in progress','—','Live regional tasks']], actions: ['Manage district network','Manage regional staff','Resolve support issues','Review reports'] },
+  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','—','Live patient and doctor queries'],['Doctor support requests','—','Live doctor support requests'],['Tasks assigned','—','Live assigned tasks'],['Open escalations','—','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
   'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','—','Live platform count'],['Active doctors','—','Verified doctors only'],['Pending verifications','—','Live application queue'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Manage staff and managers','Review reports and audit logs'] }
 };
 const iconSet = [CalendarDays, Users, Video, ClipboardList];
 const initialTasks = [];
-const demoUsers = [
-  { id: 1, name: 'Priya Sharma', email: 'priya@example.com', role: 'Patient', status: 'Active' },
-  { id: 2, name: 'Dr. Ananya Sen', email: 'ananya@example.com', role: 'Doctor', status: 'Active' },
-  { id: 3, name: 'Rahul Roy', email: 'rahul@example.com', role: 'Staff', status: 'Active' },
-  { id: 4, name: 'Maya Das', email: 'maya@example.com', role: 'Manager', status: 'Invited' }
-];
-
 export default function RoleDashboard({ portal, page, onAction, onNavigate, accessToken }) {
   const data = portalData[portal] || portalData.Patient;
   const [appointments, setAppointments] = useState([]);
