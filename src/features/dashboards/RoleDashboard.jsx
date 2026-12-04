@@ -53,7 +53,6 @@ export default function RoleDashboard({ portal, role = 'STAFF', page, language =
   const [users, setUsers] = useState(demoUsers);
   const [reportRange, setReportRange] = useState('Last 7 days');
   const [notice, setNotice] = useState('');
-  const [bookingDone, setBookingDone] = useState(false);
   const [profileName, setProfileName] = useState(portal === 'Doctor' ? 'Dr. Ananya Sen' : 'DocBharat team');
   const [specialty, setSpecialty] = useState('Cardiology');
   const [fee, setFee] = useState('800');
@@ -75,7 +74,6 @@ export default function RoleDashboard({ portal, role = 'STAFF', page, language =
     event.preventDefault();
     // This workspace is a frontend preview. Never create a fake confirmed
     // appointment or imply that a live slot was reserved without the API.
-    setBookingDone(false);
     notify('Preview only: live appointment booking is not connected yet. No appointment was created.');
   };
   const toggleDay = day => setDays(old => old.includes(day) ? old.filter(d=>d!==day) : [...old,day]);
@@ -131,7 +129,6 @@ export default function RoleDashboard({ portal, role = 'STAFF', page, language =
     </>}
 
     {isBooking && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PATIENT SERVICES</span><h2>Book an appointment</h2><p>Choose a specialist and select how you would like to consult.</p></div><CalendarCheck/></div>
-      {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment confirmed automatically</b><p>The selected time matched the doctor's preview availability. No manual acceptance is required in this workflow.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
       <form className="workspace-form" onSubmit={addBooking}>
         <label>Choose doctor<select required value={bookingDoctor} onChange={e=>setBookingDoctor(e.target.value)}>{doctors.map(d=><option key={d}>{d}</option>)}</select></label>
         <label>Consultation type<select value={bookingType} onChange={e=>setBookingType(e.target.value)}><option>Chamber</option><option>Video</option></select></label>
@@ -139,7 +136,7 @@ export default function RoleDashboard({ portal, role = 'STAFF', page, language =
         <label>Preferred date<input type="date" min="2026-12-04" required value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label>
         <label>Preferred time<select value={bookingTime} onChange={e=>setBookingTime(e.target.value)}>{['09:00 AM','10:30 AM','12:00 PM','02:30 PM','04:30 PM','05:00 PM'].map(t=><option key={t}>{t}</option>)}</select></label>
         <button className="primary-btn" type="submit"><CalendarDays size={16}/> Preview booking request</button>
-      </form>}
+      </form>
     </section>}
 
     {showAppointments && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR-LED APPOINTMENT FLOW</span><h2>{page}</h2><p>Available slots are checked against working days, hours and existing bookings. Valid bookings are confirmed automatically; staff and managers cannot accept or reject appointments.</p></div><CalendarDays/></div>
@@ -163,7 +160,7 @@ export default function RoleDashboard({ portal, role = 'STAFF', page, language =
       {page==='Support & issues'&&<><div className="workspace-subheading"><h3>Regional support issues</h3><p>Track doctor, patient and staff issues and update escalation status.</p></div><form className="task-create" onSubmit={e=>{e.preventDefault();setIssues(old=>[{id:Date.now(),title:issueTitle,district:regionDistrict,status:'Open'},...old]);setIssueTitle('')}}><input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder="Describe an issue..." required/><button className="primary-btn"><Plus size={15}/> Log issue</button></form>{issues.map(i=><div className="review-row" key={i.id}><div className="review-info"><b>{i.title}</b><small>{i.district} · {regionState}</small></div><select className="table-status-select" value={i.status} onChange={e=>setIssues(old=>old.map(x=>x.id===i.id?{...x,status:e.target.value}:x))}><option>Open</option><option>In progress</option><option>Escalated</option><option>Resolved</option></select></div>)}</>}
     </section>}
     {showStaffSupport && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF SUPPORT DESK</span><h2>Help & support</h2><p>Support patients and doctors, report technical problems and escalate issues to your manager. Staff do not approve doctors.</p></div><ShieldCheck/></div><form className="workspace-form" onSubmit={e=>{e.preventDefault();notify('Support request recorded in this preview only.');setStaffSupport('')}}><label>Support category<select><option>Doctor assistance</option><option>Patient appointment support</option><option>Technical issue</option><option>Video consultation help</option></select></label><label>Describe the problem<textarea rows="4" value={staffSupport} onChange={e=>setStaffSupport(e.target.value)} required placeholder="What help is needed?"/></label><button className="primary-btn"><Plus size={15}/> Send to manager</button></form></section>}
-    {showAttendance && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF OPERATIONS</span><h2>Attendance</h2><p>Preview only: mark your attendance in this browser. This does not update an official staff roster or payroll record.</p></div><Clock3/></div><div className="review-row"><div className="review-avatar"><UserCheck/></div><div className="review-info"><b>Current staff session</b><small>Attendance action · Local preview only</small></div><span className={'status-chip '+(attendanceStatus==='Present'?'active':'pending')}>{attendanceStatus}</span><button className="secondary-btn" onClick={()=>setAttendanceStatus('Present')} disabled={attendanceStatus==='Present'}>{attendanceStatus==='Present'?'Marked present':'Mark present'}</button></div><p className="field-hint">Official check-in time, shift roster, leave approval and attendance reports require authenticated backend integration.</p></section>}
+    {showAttendance && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF OPERATIONS</span><h2>{t('Attendance',language)}</h2><p>{t('Preview only: mark your attendance in this browser. This does not update an official staff roster or payroll record.',language)}</p></div><Clock3/></div><div className="review-row"><div className="review-avatar"><UserCheck/></div><div className="review-info"><b>{t('Current staff session',language)}</b><small>{t('Attendance action · Local preview only',language)}</small></div><span className={'status-chip '+(attendanceStatus==='Present'?'active':'pending')}>{t(attendanceStatus,language)}</span><button className="secondary-btn" onClick={()=>setAttendanceStatus('Present')} disabled={attendanceStatus==='Present'}>{attendanceStatus==='Present'?t('Marked present',language):t('Mark present',language)}</button></div><p className="field-hint">{t('Official check-in time, shift roster, leave approval and attendance reports require authenticated backend integration.',language)}</p></section>}
 
     {showTasks && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">TEAM WORKFLOW</span><h2>{page}</h2><p>Assign work, track progress and close completed tasks.</p></div><ClipboardList/></div>
       {portal!=='Staff'&&<form className="task-create" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><button className="primary-btn" type="submit"><Plus size={15}/> Assign task</button></form>}
