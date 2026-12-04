@@ -79,6 +79,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const [liveRecords, setLiveRecords] = useState([]);
   const [livePrescriptions, setLivePrescriptions] = useState([]);
   const [liveAppointments, setLiveAppointments] = useState([]);
+  const [liveWaitlist, setLiveWaitlist] = useState([]);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState('');
   const [bookingBusy, setBookingBusy] = useState(false);
@@ -98,7 +99,12 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
           body: JSON.stringify({ doctorId: bookingDoctor, scheduledAt: slot.scheduledAt, visitType: bookingType.toLowerCase(), clinicId: bookingType === 'Chamber' ? clinic : null })
         });
         setBookingDone(true);
-        notify('Booking confirmed. Reference: ' + (data.appointment?.bookingReference || data.appointment?.id || 'created'));
+        const result = data.appointment || {};
+        if (result.status === 'WAITING') notify('Slot full. You are on the waiting list at position #' + result.queuePosition + '. Reference: ' + result.bookingReference);
+        else notify('Appointment confirmed. Reference: ' + (result.bookingReference || result.id || 'created'));
+        const [appointmentsData, waitData] = await Promise.all([apiRequest('/appointments', accessToken), apiRequest('/waitlist', accessToken)]);
+        setAppointments((appointmentsData.appointments || []).map(a => ({...a,patient:a.patientName || (a.patient_id ? 'Patient '+a.patient_id.slice(0,6) : 'Patient'),doctor:a.doctorName || (a.doctor_id ? 'Doctor '+a.doctor_id.slice(0,6) : 'Doctor'),type:a.visit_type==='video'?'Video':'Chamber',place:a.clinic_id || 'Online consultation',date:new Date(a.scheduled_at).toLocaleDateString('en-CA'),time:new Date(a.scheduled_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),reference:a.booking_reference || a.id,status:String(a.status).toLowerCase().replace(/(^|_)([a-z])/g,(_,s,l)=>(s?' ':'')+l.toUpperCase())})));
+        setLiveWaitlist(waitData.entries || []);
       } catch (error) { notify('Booking failed: ' + error.message); }
       finally { setBookingBusy(false); }
       return;
@@ -229,7 +235,12 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
               readOnly: true
             };
           });
-          if (active) setAppointments(mapped);
+          let waitRows = [];
+          if (portal === 'Patient') {
+            const waitData = await apiRequest('/waitlist', accessToken);
+            waitRows = waitData.entries || [];
+          }
+          if (active) { setAppointments(mapped); setLiveWaitlist(waitRows); }
         }
         if (showApprovals) {
           const data = await apiRequest('/doctor-applications', accessToken);
@@ -324,9 +335,11 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
       </form>}
     </section>}
 
-    {showAppointments && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR-LED APPOINTMENT FLOW</span><h2>{page}</h2><p>Available slots are checked against working days, hours and existing bookings. Valid bookings are confirmed automatically; staff and managers cannot accept or reject appointments.</p></div><CalendarDays/></div>
+    {showAppointments && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR-LED APPOINTMENT FLOW</span><h2>{page}</h2><p>Each appointment time has a fixed patient capacity. Full slots enter a numbered waiting list; cancellations automatically promote the next patient. Staff and managers cannot approve bookings.</p></div><CalendarDays/></div>
       <div className="workspace-toolbar"><div className="workspace-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search patient, doctor, clinic or status"/></div><span>{filteredAppointments.length} appointments</span></div>
-      <div className="data-table-wrap"><table className="workspace-table"><thead><tr><th>Patient</th><th>Doctor</th><th>Visit type</th><th>Date & time</th><th>Status</th><th>{portal==='Doctor'?'Doctor decision':portal==='Staff'?'Staff record':'Workflow'}</th></tr></thead><tbody>{filteredAppointments.filter(a=>portal!=='Doctor'||a.doctor==='Dr. Ananya Sen').map(a=><tr key={a.id}><td><b>{a.patient}</b><small>{a.place}</small></td><td>{a.doctor}</td><td><span className="type-chip">{a.type==='Video'?<Video/>:<Building2/>}{a.type}</span></td><td>{a.date}<small>{a.time}</small></td><td><span className={'status-chip '+a.status.toLowerCase().replace(/\s+/g,'-')}>{a.status}</span></td><td>{portal==='Doctor' ? <span className="field-hint">System status · {a.status}</span> : <span className="field-hint">{portal==='Staff'?'Record view · no booking approval':'Automatic booking · read only'}</span>}</td></tr>)}</tbody></table>{filteredAppointments.length===0&&<p className="empty-state">No appointments match your search.</p>}</div>
+      <div className="data-table-wrap"><table className="workspace-table"><thead><tr><th>Patient</th><th>Doctor</th><th>Visit type</th><th>Date & time</th><th>Status / Queue</th><th>{portal==='Doctor'?'Doctor decision':portal==='Staff'?'Staff record':'Action'}</th></tr></thead><tbody>{filteredAppointments.filter(a=>portal!=='Doctor'||a.doctor==='Dr. Ananya Sen').map(a=><tr key={a.id}><td><b>{a.patient}</b><small>{a.place}</small></td><td>{a.doctor}</td><td><span className="type-chip">{a.type==='Video'?<Video/>:<Building2/>}{a.type}</span></td><td>{a.date}<small>{a.time}</small></td><td><span className={'status-chip '+a.status.toLowerCase().replace(/\s+/g,'-')}>{a.status}</span>{a.reference&&<small>Ref: {a.reference}</small>}</td><td>{portal==='Patient' && ['Confirmed','Pending Payment'].includes(a.status) ? <button className="secondary-btn" onClick={async()=>{try{await apiRequest('/appointments/cancel',accessToken,{method:'POST',body:JSON.stringify({bookingId:a.id})});const [ap,wl]=await Promise.all([apiRequest('/appointments',accessToken),apiRequest('/waitlist',accessToken)]);setAppointments((ap.appointments||[]).map(x=>({...x,patient:'Patient '+String(x.patient_id||'').slice(0,6),doctor:'Doctor '+String(x.doctor_id||'').slice(0,6),type:x.visit_type==='video'?'Video':'Chamber',place:x.clinic_id||'Online consultation',date:new Date(x.scheduled_at).toLocaleDateString('en-CA'),time:new Date(x.scheduled_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),reference:x.booking_reference||x.id,status:String(x.status).toLowerCase().replace(/(^|_)([a-z])/g,(_,s,l)=>(s?' ':'')+l.toUpperCase())})));setLiveWaitlist(wl.entries||[]);notify('Appointment cancelled. Next waiting patient is promoted automatically when capacity is available.');}catch(error){notify('Cancellation failed: '+error.message);}}}>Cancel booking</button> : <span className="field-hint">{portal==='Staff'?'Record view · no booking approval':portal==='Doctor'?'System-managed queue':'Waiting list managed automatically'}</span>}</td></tr>)}</tbody></table>{filteredAppointments.length===0&&<p className="empty-state">No appointments match your search.</p>}</div>
+      {portal==='Patient'&&<div className="workspace-subheading"><h3>Waiting list</h3><p>When a confirmed patient cancels, the earliest waiting patient is automatically confirmed.</p></div>}
+      {portal==='Patient'&&liveWaitlist.map(w=><div className="review-row" key={w.id}><div className="review-info"><b>{w.booking_reference || 'Waiting list entry'}</b><small>{new Date(w.scheduled_at).toLocaleString()} · {w.visit_type==='video'?'Video':'Chamber'} · Queue position {w.queue_position ?? '—'}</small></div><span className={'status-chip '+String(w.status).toLowerCase()}>{w.status}</span></div>)}
     </section>}
 
     {showSchedule && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINIC MANAGEMENT</span><h2>Chamber & availability</h2><p>Manage your practice location, weekly availability and consultation hours.</p></div><Clock3/></div>
