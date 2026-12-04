@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { doctors, portalInfo } from './config/portals.js';
+import { portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
 import {
@@ -83,6 +83,7 @@ function App() {
   };
 
   const verifyOtp = async () => {
+    if (authMode === 'signup' && signupName.trim().length < 2) { setNotice('আপনার পুরো নাম অন্তত ২ অক্ষরের হতে হবে।'); return; }
     if (!challengeId || !/^[0-9]{6}$/.test(otp)) {
       setNotice('WhatsApp-এ পাওয়া ৬ সংখ্যার OTP লিখুন।');
       return;
@@ -111,7 +112,8 @@ function App() {
         code_expired_or_invalid: 'OTP-এর মেয়াদ শেষ। নতুন OTP নিন।',
         too_many_attempts: 'অনেকবার ভুল চেষ্টা হয়েছে। নতুন OTP নিন।',
         account_not_found: 'এই নম্বরে এই Portal-এর অনুমোদিত অ্যাকাউন্ট নেই।',
-        wrong_portal: 'এই নম্বরটি অন্য Portal-এ নিবন্ধিত। সঠিক Portal নির্বাচন করুন।'
+        wrong_portal: 'এই নম্বরটি অন্য Portal-এ নিবন্ধিত। সঠিক Portal নির্বাচন করুন।',
+        name_required: 'নতুন অ্যাকাউন্টের জন্য অন্তত ২ অক্ষরের পুরো নাম দিন।'
       };
       setNotice(messages[e.message] || 'OTP যাচাই করা যায়নি। আবার চেষ্টা করুন।');
     } finally { setOtpBusy(false); }
@@ -131,14 +133,14 @@ function App() {
       <label className="auth-field"><span>WhatsApp মোবাইল নম্বর</span><div className="auth-phone-input"><span className="auth-country">🇮🇳 +91</span><input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="98765 43210" disabled={otpSent}/></div></label>
       {otpSent && <label className="auth-field"><span>৬ সংখ্যার OTP</span><input className="auth-otp-input" id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••"/></label>}
       <div className="auth-helper"><ShieldCheck size={14}/><span>শুধুমাত্র WhatsApp OTP · Email/SMS OTP নয়</span></div>
-      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && !signupName.trim())} onClick={requestOtp}>{otpBusy ? 'OTP পাঠানো হচ্ছে…' : authMode === 'signup' ? 'OTP দিয়ে অ্যাকাউন্ট তৈরি করুন' : 'WhatsApp OTP পাঠান'} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? 'যাচাই হচ্ছে…' : authMode === 'signup' ? 'Verify & Create Account' : 'Verify & Login'} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>আবার OTP নিন</button></div>}
+      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? 'OTP পাঠানো হচ্ছে…' : authMode === 'signup' ? 'OTP দিয়ে অ্যাকাউন্ট তৈরি করুন' : 'WhatsApp OTP পাঠান'} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? 'যাচাই হচ্ছে…' : authMode === 'signup' ? 'Verify & Create Account' : 'Verify & Login'} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>আবার OTP নিন</button></div>}
       {notice && <p className="auth-message" role="status" aria-live="polite">{notice}</p>}
       <p className="auth-terms">চালিয়ে গেলে আপনি DocBharat-এর Terms of Service ও Privacy Policy-তে সম্মতি দিচ্ছেন। OTP কাউকে জানাবেন না।</p>
       <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>← Back to DocBharat home</button>
     </div>
   </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome doctors={doctors} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome doctors={[]} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
@@ -155,7 +157,7 @@ function App() {
     <main className="main-area">
       <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
       <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, আপনার স্বাস্থ্যসেবায়':'Good day, '+(portal==='Patient'?'Priya':portal==='Owner Admin'?'there':portal)) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
+        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, '+(session?.user?.name||'আপনার স্বাস্থ্যসেবায়'):'Good day, '+(session?.user?.name||portal)) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
         {page==='Find a doctor'?<>
           <section className="hero"><div className="hero-copy"><span className="hero-tag"><HeartPulse size={14}/> HEALTHCARE, MADE EASIER</span><h2>Better health starts<br/>with the right doctor.</h2><p>Find trusted specialists, book appointments and get care from wherever you are.</p><div className="searchbar"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setSearch(query)} placeholder="Search doctor, speciality or clinic"/><button onClick={()=>setSearch(query)}>Search</button></div><div className="hero-points"><span><CheckCircle2/> Verified doctors</span><span><CheckCircle2/> Easy appointments</span><span><CheckCircle2/> Online consultations</span></div></div><div className="hero-art"><div className="art-circle"><div className="doctor-illustration"><Stethoscope size={62}/><span>+</span></div></div><div className="float-card top"><ShieldCheck/><div><b>Verified care</b><small>Trusted professionals</small></div></div><div className="float-card bottom"><Video/><div><b>Online consultation</b><small>Care from home</small></div></div></div></section>
