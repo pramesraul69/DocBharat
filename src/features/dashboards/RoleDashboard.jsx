@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { translate as t } from '../../i18n.js';
 import {
   Activity, CalendarDays, Users, Video, Building2, ClipboardList, FileHeart,
   ShieldCheck, Clock3, CheckCircle2, Stethoscope, Settings, ArrowRight,
@@ -34,7 +35,7 @@ const demoUsers = [
   { id: 4, name: 'Maya Das', email: 'maya@example.com', role: 'Manager', status: 'Invited' }
 ];
 
-export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
+export default function RoleDashboard({ portal, page, language = 'English', onAction, onNavigate }) {
   const data = portalData[portal] || portalData.Patient;
   const [appointments, setAppointments] = useState(seedAppointments);
   const [tasks, setTasks] = useState(initialTasks);
@@ -120,13 +121,13 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const showSettings = ['Settings'].includes(page);
 
   return <div className="role-dashboard">
-    <div className="workspace-preview-banner"><ShieldCheck size={16}/><span><b>Preview workspace</b> — Dashboard numbers, appointments and sample task records are illustrative only. Live patient, doctor, booking and payment data are not connected yet.</span></div>
+    <div className="workspace-preview-banner"><ShieldCheck size={16}/><span><b>{t('Preview workspace',language)}</b> — {language==='বাংলা'?'ড্যাশবোর্ডের সংখ্যা, অ্যাপয়েন্টমেন্ট ও নমুনা কাজ কেবল প্রিভিউ। আসল রোগী, ডাক্তার, বুকিং ও পেমেন্টের তথ্য এখনো সংযুক্ত নয়।':language==='हिन्दी'?'डैशबोर्ड के आँकड़े, अपॉइंटमेंट और नमूना कार्य केवल प्रीव्यू हैं। वास्तविक मरीज़, डॉक्टर, बुकिंग और भुगतान डेटा अभी कनेक्ट नहीं हैं।':'Dashboard numbers, appointments and sample task records are illustrative only. Live patient, doctor, booking and payment data are not connected yet.'}</span></div>
     {notice && <div className="workspace-notice"><CheckCircle2 size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}>Dismiss</button></div>}
     {isOverview && <>
-      <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{data.heading}</h2><p>{data.description}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} workspace</span></div>
-      <section className="stats-grid dashboard-stats">{data.metrics.map((metric,i)=>{const Icon=iconSet[i];return <div className="stat-card" key={metric[0]}><div className="stat-icon"><Icon/></div><div className="stat-text"><small>{metric[0]}</small><b>{metric[1]}</b><span>{metric[2]}</span></div></div>;})}</section>
+      <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{t(data.heading,language)}</h2><p>{t(data.description,language)}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} workspace</span></div>
+      <section className="stats-grid dashboard-stats">{data.metrics.map((metric,i)=>{const Icon=iconSet[i];return <div className="stat-card" key={t(metric[0],language)}><div className="stat-icon"><Icon/></div><div className="stat-text"><small>{metric[0]}</small><b>{metric[1]}</b><span>{metric[2]}</span></div></div>;})}</section>
       <div className="workspace-overview-grid">
-        <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>{portal==='Patient'?'Upcoming appointments':portal==='Doctor'?'Today’s schedule':portal==='Staff'?'My work queue':portal==='Manager'?'Operational activity':'Platform activity'}</h2><p>{portal==='Patient'?'Keep track of your next visits and consultation details.':'A live-style preview of the most important work in this portal.'}</p></div><CalendarDays/></div>
+        <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>{t(portal==='Patient'?'Upcoming appointments':portal==='Doctor'?'Today’s schedule':portal==='Staff'?'My work queue':portal==='Manager'?'Operational activity':'Platform activity',language)}</h2><p>{portal==='Patient'?'Keep track of your next visits and consultation details.':'A live-style preview of the most important work in this portal.'}</p></div><CalendarDays/></div>
           <div className="overview-list">{(portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
           <button className="workspace-link" onClick={()=>onNavigate?.(portal==='Patient'?'My appointments':portal==='Staff'?'Appointments & check-in':'Appointments')}>Open appointment list <ArrowRight size={15}/></button>
         </section>
