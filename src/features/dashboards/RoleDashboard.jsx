@@ -120,6 +120,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const showSettings = ['Settings'].includes(page);
 
   return <div className="role-dashboard">
+    <div className="workspace-preview-banner"><ShieldCheck size={16}/><span><b>Preview workspace</b> — Dashboard numbers, appointments and sample task records are illustrative only. Live patient, doctor, booking and payment data are not connected yet.</span></div>
     {notice && <div className="workspace-notice"><CheckCircle2 size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}>Dismiss</button></div>}
     {isOverview && <>
       <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{data.heading}</h2><p>{data.description}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} workspace</span></div>
