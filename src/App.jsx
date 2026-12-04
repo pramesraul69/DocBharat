@@ -47,14 +47,6 @@ function App() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
   const apiBase = 'https://docbharat-api-production.up.railway.app';
-  const [showLogin, setShowLogin] = useState(false);
-  const [loginRole, setLoginRole] = useState('Patient');
-  const [loginContact, setLoginContact] = useState('');
-  const [otp, setOtp] = useState('');
-  const [challengeId, setChallengeId] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpBusy, setOtpBusy] = useState(false);
-  const apiBase = 'https://docbharat-api-production.up.railway.app';
 
   const requestOtp = async () => {
     setNotice(''); setOtp(''); setChallengeId(''); setOtpSent(false);
