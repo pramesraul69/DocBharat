@@ -136,7 +136,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const showAppointments = (['Patient','Doctor'].includes(portal) && ['My appointments','Appointments'].includes(page)) || (portal === 'Staff' && page === 'Appointment records');
   const showSchedule = ['Chamber & availability','Chamber operations'].includes(page);
   const showApprovals = portal === 'Manager' && page === 'Doctor registration approvals';
-  const showDoctorApplication = portal === 'Patient' && page === 'Doctor registration';
+  const showDoctorApplication = portal === 'Patient' && ['Doctor registration','Apply as Doctor'].includes(page);
   const showTasks = ['My tasks','Staff tasks'].includes(page);
   const showUsers = portal === 'Owner Admin' && ['Users & roles','Staff management','Manager management','State & district network'].includes(page);
   const showVideo = ['Video consultations'].includes(page);
