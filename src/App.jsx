@@ -30,6 +30,7 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
+  const [loginName, setLoginName] = useState('');
   const [loginMethod, setLoginMethod] = useState('Email');
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -70,7 +71,7 @@ function App() {
     if (!challengeId || !/^[0-9]{6}$/.test(otp)) { setNotice('Enter the 6-digit OTP.'); return; }
     setOtpBusy(true); setNotice('');
     try {
-      const res = await fetch(apiBase + '/auth/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({challengeId, otp, portalRole:({Patient:'PATIENT',Doctor:'DOCTOR',Manager:'MANAGER',Staff:'STAFF','Owner Admin':'OWNER'})[loginRole] || 'PATIENT'}) });
+      const res = await fetch(apiBase + '/auth/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({challengeId, otp, displayName:loginName.trim(), portalRole:({Patient:'PATIENT',Doctor:'DOCTOR',Manager:'MANAGER',Staff:'STAFF','Owner Admin':'OWNER'})[loginRole] || 'PATIENT'}) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed.');
       if (!data.accessToken || !data.user) throw new Error('session_not_created');
@@ -96,6 +97,7 @@ function App() {
       <select value={loginRole} onChange={e=>{setLoginRole(e.target.value);setChallengeId('');setOtp('');setNotice('')}} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:14,color:'#31545d'}}>
         <option value="Patient">Patient</option><option value="Doctor">Doctor</option><option value="Manager">Manager</option><option value="Staff">Staff</option><option value="Owner Admin">Owner Admin</option>
       </select>
+      {loginRole==='Patient'&&<><label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>Full name <span style={{fontWeight:400,color:'#8ca0a5'}}>(for new patient accounts)</span></label><input value={loginName} onChange={e=>setLoginName(e.target.value)} maxLength={100} placeholder="Your full name" autoComplete="name" style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12}}/></>}
       <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Sign in with</label>
       <select value={loginMethod} onChange={e=>setLoginMethod(e.target.value)} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12,color:'#31545d'}}>
         <option value="Email">Email OTP</option><option value="SMS">Mobile OTP</option>
