@@ -50,9 +50,9 @@ function App() {
 
   const requestOtp = async () => {
     setNotice(''); setOtp(''); setChallengeId(''); setOtpSent(false);
-    let contact = loginContact.replace(/[\\s()-]/g, '');
-    if (/^[6-9]\\d{9}$/.test(contact)) contact = '+91' + contact;
-    if (!/^\\+91[6-9]\\d{9}$/.test(contact)) {
+    let contact = loginContact.replace(/[\s()-]/g, '');
+    if (/^[6-9]\d{9}$/.test(contact)) contact = '+91' + contact;
+    if (!/^\+91[6-9]\d{9}$/.test(contact)) {
       setNotice('সঠিক ১০ সংখ্যার ভারতীয় WhatsApp নম্বর দিন। উদাহরণ: +91 98765 43210');
       return;
     }
@@ -130,7 +130,7 @@ function App() {
       </div>
       <label htmlFor="docbharat-whatsapp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>WhatsApp মোবাইল নম্বর</label>
       <input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="+91 98765 43210" disabled={otpSent} style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:15,marginBottom:14}}/>
-      {otpSent&&<><label htmlFor="docbharat-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>৬ সংখ্যার OTP</label><input id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="••••••" style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:20,letterSpacing:8,marginBottom:14}}/></>}
+      {otpSent&&<><label htmlFor="docbharat-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>৬ সংখ্যার OTP</label><input id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••" style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:20,letterSpacing:8,marginBottom:14}}/></>}
       {!otpSent?<button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy ? 0.7 : 1}}>{otpBusy?'OTP পাঠানো হচ্ছে…':'WhatsApp OTP পাঠান'}</button>:<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}><button type="button" disabled={otpBusy} onClick={verifyOtp} style={{height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:'pointer'}}>{otpBusy?'যাচাই হচ্ছে…':'OTP যাচাই ও Login'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{height:48,border:'1px solid #dce8e8',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer'}}>আবার OTP নিন</button></div>}
       {notice&&<p role="status" aria-live="polite" style={{color:'#a34f20',fontSize:13,marginBottom:0,marginTop:14}}>{notice}</p>}
       <button type="button" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
