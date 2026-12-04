@@ -24,11 +24,6 @@ export default function PublicHome({ doctors = [], onPortal }) {
   const [mode, setMode] = useState('All doctors');
   const [specialty, setSpecialty] = useState('All');
   const [selected, setSelected] = useState(null);
-  const [bookingDoctor, setBookingDoctor] = useState(null);
-  const [visitType, setVisitType] = useState('Chamber visit');
-  const [date, setDate] = useState(new Date().toLocaleDateString('en-CA'));
-  const [time, setTime] = useState('');
-  const [confirmation, setConfirmation] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
@@ -42,13 +37,6 @@ export default function PublicHome({ doctors = [], onPortal }) {
   }), [doctors, query, location, specialty, mode]);
 
   const scrollToDoctors = () => document.getElementById('doctor-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const submitBooking = (e) => {
-    e.preventDefault();
-    setBookingDoctor(null);
-    setConfirmation('Please sign in to book an available slot with this verified doctor.');
-    onPortal('Patient');
-  };
-
   return <div className="public-site">
     <header className="public-header">
       <a className="public-brand" href="#top" aria-label="DocBharat home"><span className="public-brand-mark"><HeartPulse/></span><span><b>DocBharat</b><small>CARE CONNECTED</small></span></a>
@@ -121,7 +109,6 @@ export default function PublicHome({ doctors = [], onPortal }) {
 
 
 
-    {confirmation&&<div className="public-toast" role="status"><CheckCircle2/>{confirmation}<button onClick={()=>setConfirmation('')}><X/></button></div>}
   </div>;
 }
 
