@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '../../lib/api.js';
 import {
   Activity, CalendarDays, Users, Video, Building2, ClipboardList, FileHeart,
   ShieldCheck, Clock3, CheckCircle2, Stethoscope, Settings, ArrowRight,
@@ -34,7 +35,7 @@ const demoUsers = [
   { id: 4, name: 'Maya Das', email: 'maya@example.com', role: 'Manager', status: 'Invited' }
 ];
 
-export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
+export default function RoleDashboard({ portal, page, onAction, onNavigate, accessToken }) {
   const data = portalData[portal] || portalData.Patient;
   const [appointments, setAppointments] = useState(seedAppointments);
   const [tasks, setTasks] = useState(initialTasks);
@@ -65,6 +66,12 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const [issueTitle, setIssueTitle] = useState('');
   const [issues, setIssues] = useState([{id:1,title:'Doctor onboarding support',district:'Kolkata',status:'Open'},{id:2,title:'Patient appointment query',district:'Howrah',status:'In progress'}]);
   const [staffSupport, setStaffSupport] = useState('');
+  const [liveApplications, setLiveApplications] = useState([]);
+  const [liveTasks, setLiveTasks] = useState([]);
+  const [liveRecords, setLiveRecords] = useState([]);
+  const [livePrescriptions, setLivePrescriptions] = useState([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveError, setLiveError] = useState('');
 
   const notify = (message) => { setNotice(message); if (onAction) onAction(message); };
   const filteredAppointments = useMemo(() => appointments.filter(a => [a.patient,a.doctor,a.type,a.status,a.place].join(' ').toLowerCase().includes(query.toLowerCase())), [appointments,query]);
@@ -118,7 +125,83 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
   const showReports = ['Reports','Reports & audit logs'].includes(page);
   const showSettings = ['Settings'].includes(page);
 
+  useEffect(() => {
+    if (!accessToken) return;
+    let active = true;
+    const load = async () => {
+      setLiveLoading(true);
+      setLiveError('');
+      try {
+        if (showAppointments) {
+          const path = portal === 'Staff' ? '/staff/appointments' : '/appointments';
+          const data = await apiRequest(path, accessToken);
+          const rows = data.appointments || [];
+          const doctorRows = portal === 'Patient' ? (await apiRequest('/doctors', accessToken)).doctors || [] : [];
+          const mapped = rows.map((a) => {
+            const date = new Date(a.scheduledAt || a.scheduled_at);
+            const doctor = doctorRows.find(d => d.id === a.doctor_id);
+            return {
+              id: a.id,
+              patient: a.patientName || (a.patient_id ? 'Patient ' + a.patient_id.slice(0, 6) : 'Patient'),
+              doctor: doctor?.display_name || (a.doctor_id ? 'Doctor ' + a.doctor_id.slice(0, 6) : 'Assigned doctor'),
+              type: (a.visitType || a.visit_type) === 'video' ? 'Video' : 'Chamber',
+              place: a.clinic_id || 'Online consultation',
+              date: Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-CA'),
+              time: Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              status: String(a.status || 'CONFIRMED').toLowerCase().replace(/(^|_)([a-z])/g, (_,s,l)=> (s?' ':'')+l.toUpperCase()),
+              reference: a.booking_reference || a.id,
+              readOnly: true
+            };
+          });
+          if (active) setAppointments(mapped);
+        }
+        if (showApprovals) {
+          const data = await apiRequest('/doctor-applications', accessToken);
+          if (active) setLiveApplications(data.applications || []);
+        }
+        if (showTasks) {
+          const data = await apiRequest('/tasks', accessToken);
+          if (active) setLiveTasks(data.tasks || []);
+        }
+        if (showRecords) {
+          const data = await apiRequest('/medical-records', accessToken);
+          if (active) setLiveRecords(data.records || []);
+        }
+        if (showPrescriptions) {
+          const data = await apiRequest('/prescriptions', accessToken);
+          if (active) setLivePrescriptions(data.prescriptions || []);
+        }
+      } catch (error) {
+        if (active) setLiveError(error.message || 'Could not load live information.');
+      } finally {
+        if (active) setLiveLoading(false);
+      }
+    };
+    load();
+    return () => { active = false; };
+  }, [accessToken, portal, page]);
+
+  const reviewApplication = async (id, decision) => {
+    try {
+      await apiRequest('/doctor-applications/' + id + '/review', accessToken, {
+        method: 'POST', body: JSON.stringify({ decision })
+      });
+      setLiveApplications(rows => rows.filter(row => row.id !== id));
+      notify('Doctor application ' + decision.toLowerCase() + ' successfully.');
+    } catch (error) { notify('Could not review application: ' + error.message); }
+  };
+
+  const updateLiveTask = async (task, done) => {
+    const status = done ? 'completed' : 'in_progress';
+    try {
+      await apiRequest('/tasks/' + task.id, accessToken, { method: 'PATCH', body: JSON.stringify({ status }) });
+      setLiveTasks(rows => rows.map(row => row.id === task.id ? { ...row, status } : row));
+    } catch (error) { notify('Could not update task: ' + error.message); }
+  };
+
   return <div className="role-dashboard">
+    {accessToken && liveLoading && <div className="workspace-notice"><Clock3 size={16}/> Loading secure workspace data…</div>}
+    {liveError && <div className="workspace-notice"><CircleAlert size={16}/><span>{liveError}</span></div>}
     {notice && <div className="workspace-notice"><CheckCircle2 size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}>Dismiss</button></div>}
     {isOverview && <>
       <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{data.heading}</h2><p>{data.description}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} workspace</span></div>
@@ -157,7 +240,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     </section>}
 
     {showApprovals && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>Verification queue</h2><p>Review doctor registration applications for your assigned region and record an approval decision.</p></div><ShieldCheck/></div>
-      {Object.entries(approval).map(([name,status])=><div className="review-row" key={name}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{name}</b><small>Medical registration submitted · Sample documents</small></div><span className={'status-chip '+status.toLowerCase()}>{status}</span><div className="table-actions"><button onClick={()=>setApproval(s=>({...s,[name]:'Approved'}))} title="Approve"><Check/></button><button onClick={()=>setApproval(s=>({...s,[name]:'Rejected'}))} title="Reject"><XCircle/></button></div></div>)}
+      {accessToken ? (liveApplications.length ? liveApplications.map(app=><div className="review-row" key={app.id}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{app.full_name}</b><small>{app.specialty} · {app.qualification} · {app.district}, {app.state} · Reg. {app.registration_number}</small></div><span className="status-chip pending">Pending</span><div className="table-actions"><button onClick={()=>reviewApplication(app.id,'APPROVED')} title="Approve"><Check/></button><button onClick={()=>reviewApplication(app.id,'REJECTED')} title="Reject"><XCircle/></button></div></div>) : <p className="empty-state">No pending applications in your assigned region.</p>) : Object.entries(approval).map(([name,status])=><div className="review-row" key={name}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{name}</b><small>Sample application · preview only</small></div><span className={'status-chip '+status.toLowerCase()}>{status}</span></div>)}
     </section>}
 
     {showRegionalOps && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PAN-INDIA OPERATIONS</span><h2>{page}</h2><p>{page==='Regional operations'?'Monitor your assigned territory and its service performance.':page==='District network'?'Review district coverage and underserved locations.':page==='Staff management'?'Assign support staff to districts and regional duties.':'Track support cases and escalate issues to the right team.'}</p></div><MapPin/></div>
@@ -170,7 +253,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     {showStaffSupport && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF SUPPORT DESK</span><h2>Help & support</h2><p>Support patients and doctors, report technical problems and escalate issues to your manager. Staff do not approve doctors.</p></div><ShieldCheck/></div><form className="workspace-form" onSubmit={e=>{e.preventDefault();notify('Support request recorded in this preview only.');setStaffSupport('')}}><label>Support category<select><option>Doctor assistance</option><option>Patient appointment support</option><option>Technical issue</option><option>Video consultation help</option></select></label><label>Describe the problem<textarea rows="4" value={staffSupport} onChange={e=>setStaffSupport(e.target.value)} required placeholder="What help is needed?"/></label><button className="primary-btn"><Plus size={15}/> Send to manager</button></form></section>}
     {showTasks && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">TEAM WORKFLOW</span><h2>{page}</h2><p>Assign work, track progress and close completed tasks.</p></div><ClipboardList/></div>
       {portal!=='Staff'&&<form className="task-create" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><button className="primary-btn" type="submit"><Plus size={15}/> Assign task</button></form>}
-      {tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
+      {accessToken ? (liveTasks.length ? liveTasks.map(t=>{const done=t.status==='completed';return <label className={'task-row '+(done?'done':'')} key={t.id}><input type="checkbox" checked={done} onChange={()=>updateLiveTask(t,!done)}/><span><b>{t.title}</b><small>{t.description || (t.due_at ? new Date(t.due_at).toLocaleString() : 'Assigned task')}</small></span><span className="task-state">{done?'Completed':String(t.status||'pending').replace('_',' ')}</span></label>}) : <p className="empty-state">No tasks assigned.</p>) : tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
     </section>}
 
     {showUsers && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PEOPLE & ACCESS</span><h2>{page}</h2><p>Manage demo team profiles and preview role assignments.</p></div><Users/></div>
@@ -179,8 +262,8 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
 
     {showVideo && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">ONLINE CONSULTATION</span><h2>Video consultation centre</h2><p>Prepare a scheduled video visit. Live calling is not connected in this demo.</p></div><Video/></div><div className="video-preview"><div className="video-preview-icon"><Video/></div><b>Consultation room preview</b><p>Check the planned visit and confirm readiness before connecting a real video provider.</p><div className="video-controls"><button onClick={()=>notify('Camera test is a preview action; no camera stream is transmitted.')}><Video/> Camera check</button><button onClick={()=>notify('Microphone check is a preview action; no audio is transmitted.')}><Phone/> Audio check</button><button onClick={()=>notify('Room checklist completed in this preview.')}><CheckCircle2/> Mark room ready</button></div></div></section>}
 
-    {showPrescriptions && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINICAL DOCUMENTATION</span><h2>{portal==='Doctor'?'Create & upload prescriptions':'Prescriptions'}</h2><p>Prescriptions are separate from medical reports. Doctors can prepare treatment instructions and attach signed files.</p></div><FileText/></div>{portal==='Doctor'&&<form className="workspace-form" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setPrescriptions(old=>[{id:Date.now(),patient:d.get('patient'),title:d.get('title'),file:d.get('file')?.name||'No attachment',notes:d.get('notes')},...old]);e.currentTarget.reset();notify('Prescription added to this browser preview only; secure storage and patient delivery are not connected.')}}><label>Patient<select name="patient" required><option value="">Select patient</option>{['Aarav Sharma','Diya Roy','Kabir Das','Meera Das'].map(n=><option key={n}>{n}</option>)}</select></label><label>Prescription title<input name="title" required placeholder="Consultation prescription"/></label><label>Upload signed prescription<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png"/></label><label>Medicine, dosage and instructions<textarea name="notes" rows="4" placeholder="Medicine, dose, frequency, duration"/></label><button className="primary-btn"><Plus size={16}/> Save prescription preview</button></form>}{prescriptions.map(p=><div className="review-row" key={p.id}><div className="review-info"><b>{p.title} · {p.patient}</b><small>{p.file} · {p.notes}</small></div><span className="status-chip pending">Preview only</span></div>)}{portal!=='Doctor'&&<p className="field-hint">Your doctor-issued prescriptions will appear here when secure patient records are connected.</p>}</section>}
-    {showRecords && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">HEALTH LIBRARY</span><h2>{page}</h2><p>Sample patient documents for preview only. No real medical information is stored.</p></div><FileHeart/></div>{['Blood test report · 28 Nov 2026','ECG report · 18 Nov 2026','Discharge summary · 10 Oct 2026'].map((item,i)=><div className="review-row" key={item}><div className="review-avatar"><FileText/></div><div className="review-info"><b>{item}</b><small>{'Demo patient file · Preview document'}</small></div><button className="secondary-btn" onClick={()=>notify('This is a sample document. Secure file access is not connected.')}>View details</button></div>)}</section>}
+    {showPrescriptions && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINICAL DOCUMENTATION</span><h2>{portal==='Doctor'?'Create & upload prescriptions':'Prescriptions'}</h2><p>Prescriptions are separate from medical reports. Doctors can prepare treatment instructions and attach signed files.</p></div><FileText/></div>{portal==='Doctor'&&<form className="workspace-form" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setPrescriptions(old=>[{id:Date.now(),patient:d.get('patient'),title:d.get('title'),file:d.get('file')?.name||'No attachment',notes:d.get('notes')},...old]);e.currentTarget.reset();notify('Prescription added to this browser preview only; secure storage and patient delivery are not connected.')}}><label>Patient<select name="patient" required><option value="">Select patient</option>{['Aarav Sharma','Diya Roy','Kabir Das','Meera Das'].map(n=><option key={n}>{n}</option>)}</select></label><label>Prescription title<input name="title" required placeholder="Consultation prescription"/></label><label>Upload signed prescription<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png"/></label><label>Medicine, dosage and instructions<textarea name="notes" rows="4" placeholder="Medicine, dose, frequency, duration"/></label><button className="primary-btn"><Plus size={16}/> Save prescription preview</button></form>}{accessToken ? livePrescriptions.map(p=><div className="review-row" key={p.id}><div className="review-info"><b>{p.diagnosis || 'Prescription'}</b><small>{p.advice || p.notes || 'Doctor-issued prescription'} · {new Date(p.created_at).toLocaleDateString()}</small></div>{p.storage_path ? <button className="secondary-btn" onClick={async()=>{try{const d=await apiRequest('/files/signed-url',accessToken,{method:'POST',body:JSON.stringify({storagePath:p.storage_path})});window.open(d.signedUrl,'_blank','noopener,noreferrer')}catch(e){notify('File access failed: '+e.message)}}}>Open signed file</button> : <span className="status-chip pending">Digital record</span>}</div>) : prescriptions.map(p=><div className="review-row" key={p.id}><div className="review-info"><b>{p.title} · {p.patient}</b><small>{p.file} · {p.notes}</small></div><span className="status-chip pending">Preview only</span></div>)}{portal!=='Doctor'&&<p className="field-hint">Your doctor-issued prescriptions will appear here when secure patient records are connected.</p>}</section>}
+    {showRecords && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">HEALTH LIBRARY</span><h2>{page}</h2><p>Sample patient documents for preview only. No real medical information is stored.</p></div><FileHeart/></div>{accessToken ? (liveRecords.length ? liveRecords.map(item=><div className="review-row" key={item.id}><div className="review-avatar"><FileText/></div><div className="review-info"><b>{item.title}</b><small>{item.category} · {item.record_date || new Date(item.created_at).toLocaleDateString()}</small></div><button className="secondary-btn" onClick={async()=>{try{const d=await apiRequest('/files/signed-url',accessToken,{method:'POST',body:JSON.stringify({storagePath:item.storage_path})});window.open(d.signedUrl,'_blank','noopener,noreferrer')}catch(e){notify('File access failed: '+e.message)}}}>Open secure file</button></div>) : <p className="empty-state">No medical records have been added yet.</p>) : ['Blood test report · 28 Nov 2026','ECG report · 18 Nov 2026','Discharge summary · 10 Oct 2026'].map(item=><div className="review-row" key={item}><div className="review-avatar"><FileText/></div><div className="review-info"><b>{item}</b><small>Sample document · Preview only</small></div></div>)}</section>}
 
     {showReports && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">BUSINESS INTELLIGENCE</span><h2>{page}</h2><p>Explore sample activity indicators and operational trends.</p></div><TrendingUp/></div><label className="report-filter">Reporting period<select value={reportRange} onChange={e=>setReportRange(e.target.value)}><option>Last 7 days</option><option>Last 30 days</option><option>This quarter</option></select></label><div className="report-cards"><div><small>Appointments</small><b>{reportRange==='Last 7 days'?'148':reportRange==='Last 30 days'?'624':'1,840'}</b><span>Sample activity</span></div><div><small>Chamber visits</small><b>{reportRange==='Last 7 days'?'96':'410'}</b><span>Sample activity</span></div><div><small>Video visits</small><b>{reportRange==='Last 7 days'?'52':'214'}</b><span>Sample activity</span></div></div><div className="report-bars"><div style={{height:'42%'}}/><div style={{height:'66%'}}/><div style={{height:'54%'}}/><div style={{height:'78%'}}/><div style={{height:'61%'}}/><div style={{height:'92%'}}/><div style={{height:'73%'}}/></div><p className="field-hint">Illustrative weekly activity chart · not live platform analytics</p></section>}
 
