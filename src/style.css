@@ -461,3 +461,5 @@
 .portal-current{flex:1;font:600 12px 'DM Sans';color:#274251}
 @media(max-width:850px){.auth-card{padding:27px 23px}.auth-card-brand{display:flex!important}}
 @media(max-width:420px){.auth-card{padding:23px 18px}.auth-card h1{font-size:24px}}
+
+.workspace-preview-banner{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;margin-bottom:16px;border:1px solid #eadfb7;border-radius:11px;background:#fff9e9;color:#765b20;font-size:11px;line-height:1.55}.workspace-preview-banner svg{flex:0 0 auto;margin-top:1px}.workspace-preview-banner b{font-weight:800}
