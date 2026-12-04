@@ -10,9 +10,9 @@ import {
 
 const portalData = {
   Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','—','Live appointments'],['Saved doctors','—','Your saved specialists'],['Health records','—','Your uploaded documents'],['Prescriptions','—','Your prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
-  Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'—','Live schedule'],['Waiting patients','—','Live waiting list'],['Video consultations','—','Scheduled video visits'],['Availability','Not set','Set your working hours']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
+  Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'—','Live schedule'],['Waiting patients','—','Live waiting list'],['Video consultations','—','Scheduled video visits'],['Availability','Not set','Set your working hours']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Review clinical records'] },
   Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','—','Verified doctors in assigned districts'],['Staff assigned','—','Assigned regional support team'],['Open support issues','—','Live regional support tickets'],['Tasks in progress','—','Live regional tasks']], actions: ['Manage district network','Manage regional staff','Resolve support issues','Review reports'] },
-  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','—','Live patient and doctor queries'],['Doctor support requests','—','Live doctor support requests'],['Tasks assigned','—','Live assigned tasks'],['Open escalations','—','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
+  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','—','Live patient and doctor queries'],['Doctor support requests','—','Live doctor support requests'],['Tasks assigned','—','Live assigned tasks'],['Open escalations','—','Manager follow-up']], actions: ['View appointment records','View shift tasks','Support a doctor','Message manager'] },
   'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','—','Live platform count'],['Active doctors','—','Verified doctors only'],['Pending verifications','—','Live application queue'],['Team members','—','Live managers and staff']], actions: ['Manage users and roles','Review registration audit','Manage staff and managers','Review reports and audit logs'] }
 };
 const iconSet = [CalendarDays, Users, Video, ClipboardList];
@@ -117,16 +117,16 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   };
   const changeUserRole = (id,role) => setUsers(rows=>rows.map(u=>u.id===id?{...u,role}:u));
   const routes = {
-    'Manage prescriptions':'Prescriptions','Regional operations':'Regional operations','Manage district network':'District network','Manage regional staff':'Staff management','Resolve support issues':'Support & issues','Get help':'Help & support',
+    'Manage prescriptions':'Prescriptions','Regional operations':'Regional operations','Manage district network':'District network','Manage regional staff':'Staff management','Resolve support issues':'Support & issues','Get help':'Messages',
     'Book a chamber visit':'Book an appointment','Book a video consultation':'Book an appointment',
     'View medical records':'Medical records','View prescriptions':'Prescriptions',
     'Manage chamber timings':'Chamber & availability','Open appointment queue':'Appointments',
     'Open video consultation room':'Video consultations','Start scheduled video call':'Video consultations',
-    'Update doctor profile':'Settings','Review doctor applications':'Doctor approvals',
+    'Review clinical records':'Prescriptions','Review doctor applications':'Doctor approvals',
     'Assign staff tasks':'Staff tasks','Review reports':'Reports',
     'Open department reports':'Reports','Open today’s appointments':'Appointments',
     'Register patient arrival':'Appointments', 'Support a doctor':'Doctor support', 'Help a patient':'Patient support','Assist video consultation':'Video consultations',
-    'View shift tasks':'My tasks','Manage users and roles':'Users & roles',
+    'View shift tasks':'My tasks','View appointment records':'Appointment records','Message manager':'Messages','Manage users and roles':'Users & roles',
     'Review registration audit':'Reports & audit logs','Manage staff and managers':'Staff management',
     'Review reports and audit logs':'Reports & audit logs'
   };
