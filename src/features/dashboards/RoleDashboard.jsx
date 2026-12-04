@@ -72,19 +72,10 @@ export default function RoleDashboard({ portal, page, language = 'English', onAc
   const updateAppointment = (id,status) => setAppointments(rows => rows.map(row => row.id === id ? {...row,status} : row));
   const addBooking = (event) => {
     event.preventDefault();
-    const selectedDay = new Date(bookingDate + 'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
-    const [hourText, minuteText] = bookingTime.replace(' AM','').replace(' PM','').split(':');
-    let hour = Number(hourText) % 12;
-    if (bookingTime.includes('PM')) hour += 12;
-    const slotMinutes = hour * 60 + Number(minuteText);
-    const startMinutes = Number(startTime.slice(0,2))*60 + Number(startTime.slice(3,5));
-    const endMinutes = Number(endTime.slice(0,2))*60 + Number(endTime.slice(3,5));
-    if (!days.includes(selectedDay) || slotMinutes < startMinutes || slotMinutes >= endMinutes) { notify('No available slot at this date and time. Please select another time.'); return; }
-    const slotTaken = appointments.some(a=>a.doctor===bookingDoctor&&a.date===bookingDate&&a.time===bookingTime&&a.status!=='Cancelled'&&a.status!=='Declined');
-    if (slotTaken) { notify('This time slot is already booked. Please choose another.'); return; }
-    setAppointments(rows => [{id:Date.now(),patient:'Demo patient',doctor:bookingDoctor,type:bookingType,place:bookingType === 'Video' ? 'Online consultation' : clinic,date:bookingDate,time:bookingTime,status:'Confirmed'},...rows]);
-    setBookingDone(true);
-    notify('Available slot matched. Appointment confirmed automatically.');
+    // This workspace is a frontend preview. Never create a fake confirmed
+    // appointment or imply that a live slot was reserved without the API.
+    setBookingDone(false);
+    notify('Preview only: live appointment booking is not connected yet. No appointment was created.');
   };
   const toggleDay = day => setDays(old => old.includes(day) ? old.filter(d=>d!==day) : [...old,day]);
   const addTask = event => { event.preventDefault(); if (!newTask.trim()) return; setTasks(old=>[...old,{id:Date.now(),title:newTask.trim(),detail:'Newly assigned · Today',done:false}]); setNewTask(''); notify('Task added to the demo work queue.'); };
@@ -146,7 +137,7 @@ export default function RoleDashboard({ portal, page, language = 'English', onAc
         {bookingType==='Chamber'&&<label>Clinic / chamber<select value={clinic} onChange={e=>setClinic(e.target.value)}><option>City Heart Centre</option><option>SkinCare Clinic</option><option>Little Steps Hospital</option></select></label>}
         <label>Preferred date<input type="date" min="2026-12-04" required value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label>
         <label>Preferred time<select value={bookingTime} onChange={e=>setBookingTime(e.target.value)}>{['09:00 AM','10:30 AM','12:00 PM','02:30 PM','04:30 PM','05:00 PM'].map(t=><option key={t}>{t}</option>)}</select></label>
-        <button className="primary-btn" type="submit"><CalendarDays size={16}/> Confirm available slot</button>
+        <button className="primary-btn" type="submit"><CalendarDays size={16}/> Preview booking request</button>
       </form>}
     </section>}
 
