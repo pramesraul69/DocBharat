@@ -35,7 +35,7 @@ const demoUsers = [
   { id: 4, name: 'Maya Das', email: 'maya@example.com', role: 'Manager', status: 'Invited' }
 ];
 
-export default function RoleDashboard({ portal, page, language = 'English', onAction, onNavigate }) {
+export default function RoleDashboard({ portal, role = 'STAFF', page, language = 'English', onAction, onNavigate }) {
   const data = portalData[portal] || portalData.Patient;
   const [appointments, setAppointments] = useState(seedAppointments);
   const [tasks, setTasks] = useState(initialTasks);
@@ -99,13 +99,13 @@ export default function RoleDashboard({ portal, page, language = 'English', onAc
   const isBooking = portal === 'Patient' && page === 'Book an appointment';
   const showAppointments = ['My appointments','Appointments','Appointments & check-in','All bookings'].includes(page);
   const showSchedule = ['Chamber & availability','Chamber operations'].includes(page);
-  const showApprovals = portal === 'Owner Admin' && page === 'Doctor verification';
+  const showApprovals = portal === 'Staff' && role === 'OWNER' && page === 'Doctor verification';
   const showTasks = ['My tasks','Staff tasks'].includes(page);
-  const showUsers = portal === 'Owner Admin' && ['Users & roles','Staff management','Manager management','State & district network'].includes(page);
+  const showUsers = portal === 'Staff' && role === 'OWNER' && ['Users & roles'].includes(page);
   const showVideo = ['Video consultations'].includes(page);
   const showRecords = page === 'Medical records';
   const showPrescriptions = page === 'Prescriptions';
-  const showRegionalOps = portal === 'Manager' && ['Regional operations','District network','Staff management','Support & issues'].includes(page);
+  const showRegionalOps = portal === 'Staff' && role === 'MANAGER' && ['Regional operations','District network','Staff management','Support & issues'].includes(page);
   const showStaffSupport = portal === 'Staff' && ['Messages','Help & support','Doctor support','Patient support'].includes(page);
   const showAttendance = portal === 'Staff' && page === 'Attendance';
   const showReports = ['Reports','Reports & audit logs'].includes(page);
@@ -180,6 +180,6 @@ export default function RoleDashboard({ portal, page, language = 'English', onAc
 
     {showSettings && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PROFILE & PREFERENCES</span><h2>Workspace settings</h2><p>Update the sample profile shown in this preview.</p></div><Settings/></div><div className="workspace-form"><label>Display name<input value={profileName} onChange={e=>{setProfileName(e.target.value);setSaved(false)}}/></label>{portal==='Doctor'&&<><label>Specialty<input value={specialty} onChange={e=>{setSpecialty(e.target.value);setSaved(false)}}/></label><label>Consultation fee (₹)<input type="number" min="0" value={fee} onChange={e=>{setFee(e.target.value);setSaved(false)}}/></label></>}<button className="primary-btn" onClick={()=>{setSaved(true);notify('Profile changes saved in this browser preview only.')}}><Save size={16}/> Save profile</button>{saved&&<p className="field-hint"><CheckCircle2/> Preview profile saved: {profileName}{portal==='Doctor'?' · '+specialty+' · ₹'+fee:''}</p>}</div></section>}
 
-    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showPrescriptions&&!showRegionalOps&&!showStaffSupport&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
+    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showPrescriptions&&!showRegionalOps&&!showStaffSupport&&!showAttendance&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
   </div>;
 }
