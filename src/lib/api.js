@@ -16,7 +16,7 @@ export async function apiRequest(path, token, options = {}) {
 export async function uploadPrivateFile(file, token, category) {
   if (!file) throw new Error('file_required');
   if (file.size > 6 * 1024 * 1024) throw new Error('file_too_large');
-  const allowed = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+  const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
   if (!allowed.includes(file.type)) throw new Error('unsupported_file_type');
   const dataBase64 = await new Promise((resolve, reject) => {
     const reader = new FileReader();
