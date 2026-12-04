@@ -27,6 +27,12 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const [bookingDate, setBookingDate] = useState(new Date().toLocaleDateString('en-CA'));
   const [bookingTime, setBookingTime] = useState('');
   const [clinic, setClinic] = useState('');
+  const [clinicAddress, setClinicAddress] = useState('');
+  const [clinicCity, setClinicCity] = useState('');
+  const [clinicState, setClinicState] = useState('');
+  const [slotMinutes, setSlotMinutes] = useState('15');
+  const [maxPatientsPerSlot, setMaxPatientsPerSlot] = useState('1');
+  const [visitTypes, setVisitTypes] = useState(['chamber','video']);
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
   const [days, setDays] = useState(['Mon','Tue','Wed','Thu','Fri']);
@@ -142,6 +148,41 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const showSettings = ['Settings'].includes(page);
 
 
+  useEffect(() => {
+    if (!accessToken || portal !== 'Doctor' || !showSchedule) return;
+    let active=true;
+    apiRequest('/doctor/schedules',accessToken).then(({schedules=[],clinics=[]})=>{
+      if(!active)return;
+      const clinicSchedule=schedules.find(s=>s.clinic_id);
+      const videoSchedule=schedules.find(s=>!s.clinic_id);
+      const selected=clinicSchedule||videoSchedule;
+      if(selected){
+        setStartTime(String(selected.start_time).slice(0,5));setEndTime(String(selected.end_time).slice(0,5));
+        setSlotMinutes(String(selected.slot_minutes));setMaxPatientsPerSlot(String(selected.max_patients_per_slot||1));
+        const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        setDays([...new Set(schedules.map(s=>dayNames[Number(s.weekday)]))]);
+        setVisitTypes([...new Set(schedules.map(s=>s.clinic_id?'chamber':'video'))]);
+      }
+      if(clinicSchedule&&clinics.length){const cl=clinics.find(x=>x.id===clinicSchedule.clinic_id)||clinics[0];setClinic(cl.clinic_name||'');setClinicAddress(cl.address||'');setClinicCity(cl.city||'');setClinicState(cl.state||'');}
+    }).catch(error=>{if(active)setLiveError(error.message||'Could not load doctor availability.');});
+    return()=>{active=false;};
+  },[accessToken,portal,page]);
+  const saveDoctorSchedule = async () => {
+    if(!accessToken){notify('Please sign in as a verified Doctor.');return;}
+    const weekdayMap={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+    try{
+      setBookingBusy(true);
+      const result=await apiRequest('/doctor/schedules',accessToken,{method:'POST',body:JSON.stringify({
+        weekdays:days.map(d=>weekdayMap[d]),startTime,endTime,slotMinutes:Number(slotMinutes),
+        maxPatientsPerSlot:Number(maxPatientsPerSlot),visitTypes,
+        clinicName:clinic,clinicAddress,city:clinicCity,state:clinicState
+      })});
+      notify('Your real doctor availability has been saved.');
+      setLiveClinics(result.clinicId?[{id:result.clinicId,clinic_name:clinic,city:clinicCity}]:[]);
+    }catch(error){notify('Could not save availability: '+error.message);}
+    finally{setBookingBusy(false);}
+  };
+  const toggleVisitType = type => setVisitTypes(old=>old.includes(type)?old.filter(x=>x!==type):[...old,type]);
   useEffect(() => {
     if (!accessToken || !isBooking) return;
     let active = true;
@@ -316,7 +357,15 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     </section>}
 
     {showSchedule && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINIC MANAGEMENT</span><h2>Chamber & availability</h2><p>Manage your practice location, weekly availability and consultation hours.</p></div><Clock3/></div>
-      <div className="workspace-form"><label>Clinic / chamber name<input value={clinic} onChange={e=>setClinic(e.target.value)}/></label><label>Start time<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End time<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)}/></label><div className="day-picker"><b>Working days</b><div>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><button type="button" key={day} className={days.includes(day)?'selected':''} onClick={()=>toggleDay(day)}>{day}</button>)}</div></div><button className="primary-btn" onClick={()=>notify('Availability saved in this browser preview only.')}><Save size={16}/> Save availability</button><p className="field-hint">Selected: {days.join(', ')||'No working days'} · {startTime}–{endTime}</p></div>
+      {!accessToken?<p className="field-hint">Sign in with your approved Doctor account to manage availability.</p>:<div className="workspace-form">
+        <div className="day-picker"><b>Consultation type</b><div><button type="button" className={visitTypes.includes('chamber')?'selected':''} onClick={()=>toggleVisitType('chamber')}>Chamber</button><button type="button" className={visitTypes.includes('video')?'selected':''} onClick={()=>toggleVisitType('video')}>Video</button></div></div>
+        {visitTypes.includes('chamber')&&<><label>Clinic / chamber name<input value={clinic} onChange={e=>setClinic(e.target.value)} required/></label><label>Full chamber address<input value={clinicAddress} onChange={e=>setClinicAddress(e.target.value)} required/></label><label>City<input value={clinicCity} onChange={e=>setClinicCity(e.target.value)} required/></label><label>State<input value={clinicState} onChange={e=>setClinicState(e.target.value)} required/></label></>}
+        <label>Start time<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)} required/></label><label>End time<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} required/></label>
+        <label>Appointment duration<select value={slotMinutes} onChange={e=>setSlotMinutes(e.target.value)}><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+        <label>Maximum patients per time slot<input type="number" min="1" max="100" value={maxPatientsPerSlot} onChange={e=>setMaxPatientsPerSlot(e.target.value)} required/></label>
+        <div className="day-picker"><b>Working days</b><div>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><button type="button" key={day} className={days.includes(day)?'selected':''} onClick={()=>toggleDay(day)}>{day}</button>)}</div></div>
+        <button className="primary-btn" type="button" disabled={bookingBusy||!days.length||!visitTypes.length} onClick={saveDoctorSchedule}><Save size={16}/> {bookingBusy?'Saving…':'Save live availability'}</button><p className="field-hint">Selected: {days.join(', ')||'No working days'} · {startTime}–{endTime} · {maxPatientsPerSlot} patients per slot</p>
+      </div>}
     </section>}
 
     {showDoctorApplication && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>Doctor registration</h2><p>Submit your professional details for review by the Manager assigned to your district.</p></div><Stethoscope/></div>{!accessToken ? <p className="field-hint">Sign in with your patient account to submit an application.</p> : applicationStatus?.status==='PENDING' ? <div className="review-row"><div className="review-info"><b>Your application is under review</b><small>{applicationStatus.specialty} · {applicationStatus.district}, {applicationStatus.state}</small></div><span className="status-chip pending">Pending</span></div> : applicationStatus?.status==='APPROVED' ? <div className="review-row"><div className="review-info"><b>Doctor registration approved</b><small>Your Doctor account is ready. Sign out and sign in again using the Doctor portal to refresh your access.</small></div><span className="status-chip approved">Approved</span></div> : <form className="workspace-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{setBookingBusy(true);const file=d.get('document');if(!file||!file.size||file.size>6*1024*1024)throw new Error('A valid registration document up to 6 MB is required.');if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Upload a PDF, JPG, PNG or WEBP document.');const uploaded=await uploadPrivateFile(file,accessToken,'doctor-applications');const paths=[uploaded.storagePath];const payload={fullName:d.get('fullName'),specialty:d.get('specialty'),qualification:d.get('qualification'),experienceYears:Number(d.get('experienceYears')),registrationNumber:d.get('registrationNumber'),city:d.get('city'),district:d.get('district'),state:d.get('state'),clinicName:d.get('clinicName'),clinicAddress:d.get('clinicAddress'),consultationFeePaise:Math.round(Number(d.get('fee')||0)*100),bio:d.get('bio'),documentPaths:paths};const result=await apiRequest('/doctor-applications',accessToken,{method:'POST',body:JSON.stringify(payload)});setApplicationStatus(result.application);notify('Doctor application submitted for Manager review.');form.reset();}catch(error){notify('Application failed: '+error.message);}finally{setBookingBusy(false);}}}><label>Full name<input name="fullName" required/></label><label>Specialty<input name="specialty" required/></label><label>Qualification<input name="qualification" required/></label><label>Medical registration number<input name="registrationNumber" required/></label><label>Experience (years)<input name="experienceYears" type="number" min="0" max="80" defaultValue="0" required/></label><label>Consultation fee (₹)<input name="fee" type="number" min="0" defaultValue="0"/></label><label>City<input name="city" required/></label><label>District<input name="district" required/></label><label>State<input name="state" required/></label><label>Clinic name<input name="clinicName"/></label><label>Clinic address<input name="clinicAddress"/></label><label>Professional profile<textarea name="bio" rows="3"/></label><label>Medical registration certificate (required, PDF/JPG/PNG/WEBP, max 6 MB)<input name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required/></label><button className="primary-btn" disabled={bookingBusy}>{bookingBusy?'Submitting…':'Submit for Manager approval'}</button></form>}{applicationStatus&&<div className="review-row"><div className="review-info"><b>{applicationStatus.status==='REJECTED'?'Application needs changes':applicationStatus.status==='APPROVED'?'Doctor registration approved':'Application submitted'}</b><small>{applicationStatus.status} · {applicationStatus.created_at ? new Date(applicationStatus.created_at).toLocaleString() : 'Awaiting review'}{applicationStatus.review_reason?' · '+applicationStatus.review_reason:''}</small></div><span className="status-chip pending">{applicationStatus.status}</span></div>}</section>}
