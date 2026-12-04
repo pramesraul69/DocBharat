@@ -58,7 +58,7 @@ export default function PublicHome({ doctors = [], onPortal, language = 'English
         <a href="#specialties" onClick={()=>setMobileMenu(false)}>{t("Specialties",language)}</a>
         <a href="#for-doctors" onClick={()=>setMobileMenu(false)}>{t("For Providers",language)}</a>
       </nav>
-      <div className="public-header-actions"><label className="public-language"><span aria-hidden="true">文A</span><select aria-label="Choose language" value={language} onChange={e=>onLanguageChange?.(e.target.value)}><option value="English">English</option><option value="বাংলা">বাংলা</option><option value="हिन्दी">हिन्दी</option></select></label><button className="public-login" onClick={()=>onPortal('Patient')}>{t("Sign in",language)}</button><button className="public-join" onClick={()=>onPortal('Doctor')}>{t("Join as doctor",language)} <ArrowRight size={15}/></button></div>
+      <div className="public-header-actions"><span className="public-language-label">English</span><button className="public-login" onClick={()=>onPortal('Patient')}>{t("Sign in",language)}</button><button className="public-join" onClick={()=>onPortal('Doctor')}>{t("Join as doctor",language)} <ArrowRight size={15}/></button></div>
       <button className="public-mobile-toggle" onClick={()=>setMobileMenu(v=>!v)} aria-label="Toggle menu">{mobileMenu?<X/>:<Menu/>}</button>
     </header>
 
