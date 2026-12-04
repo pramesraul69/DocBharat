@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { translate as t } from '../../i18n.js';
 import {
   Activity, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, HeartPulse, MapPin, Menu, Search, ShieldCheck, Star, Stethoscope,
@@ -18,7 +19,7 @@ const careOptions = [
   { title: 'Find a specialist', desc: 'Explore doctors by specialty, experience and fee.', icon: Stethoscope, tag: 'DOCTOR DISCOVERY' }
 ];
 
-export default function PublicHome({ doctors = [], onPortal }) {
+export default function PublicHome({ doctors = [], onPortal, language = 'English', onLanguageChange }) {
   const [query, setQuery] = useState('');
   const [location, setLocation] = useState('');
   const [mode, setMode] = useState('All doctors');
@@ -52,12 +53,12 @@ export default function PublicHome({ doctors = [], onPortal }) {
     <header className="public-header">
       <a className="public-brand" href="#top" aria-label="DocBharat home"><span className="public-brand-mark"><HeartPulse/></span><span><b>DocBharat</b><small>CARE CONNECTED</small></span></a>
       <nav className={mobileMenu ? 'public-nav open' : 'public-nav'}>
-        <a href="#find-doctors" onClick={()=>setMobileMenu(false)}>Find Doctors</a>
-        <a href="#care-options" onClick={()=>setMobileMenu(false)}>Online Consultation</a>
-        <a href="#specialties" onClick={()=>setMobileMenu(false)}>Specialties</a>
-        <a href="#for-doctors" onClick={()=>setMobileMenu(false)}>For Providers</a>
+        <a href="#find-doctors" onClick={()=>setMobileMenu(false)}>{t("Find Doctors",language)}</a>
+        <a href="#care-options" onClick={()=>setMobileMenu(false)}>{t("Online Consultation",language)}</a>
+        <a href="#specialties" onClick={()=>setMobileMenu(false)}>{t("Specialties",language)}</a>
+        <a href="#for-doctors" onClick={()=>setMobileMenu(false)}>{t("For Providers",language)}</a>
       </nav>
-      <div className="public-header-actions"><button className="public-login" onClick={()=>onPortal('Patient')}>Sign in</button><button className="public-join" onClick={()=>onPortal('Doctor')}>Join as doctor <ArrowRight size={15}/></button></div>
+      <div className="public-header-actions"><label className="public-language"><span aria-hidden="true">文A</span><select aria-label="Choose language" value={language} onChange={e=>onLanguageChange?.(e.target.value)}><option value="English">English</option><option value="বাংলা">বাংলা</option><option value="हिन्दी">हिन्दी</option></select></label><button className="public-login" onClick={()=>onPortal('Patient')}>{t("Sign in",language)}</button><button className="public-join" onClick={()=>onPortal('Doctor')}>{t("Join as doctor",language)} <ArrowRight size={15}/></button></div>
       <button className="public-mobile-toggle" onClick={()=>setMobileMenu(v=>!v)} aria-label="Toggle menu">{mobileMenu?<X/>:<Menu/>}</button>
     </header>
 
@@ -65,9 +66,9 @@ export default function PublicHome({ doctors = [], onPortal }) {
       <section className="public-hero">
         <div className="public-hero-inner">
           <div className="public-hero-copy">
-            <div className="public-kicker"><span></span> YOUR HEALTH, YOUR WAY</div>
-            <h1>Healthcare that<br/><em>puts you first.</em></h1>
-            <p>Find the right doctor, book a clinic visit or consult online. Better care starts with a simple connection.</p>
+            <div className="public-kicker"><span></span> {t("YOUR HEALTH, YOUR WAY",language)}</div>
+            <h1>{t("Healthcare that",language)}<br/><em>{t("puts you first.",language)}</em></h1>
+            <p>{t("Find the right doctor, book a clinic visit or consult online. Better care starts with a simple connection.",language)}</p>
             <div className="public-search-card">
               <div className="public-search-field"><Search/><div><label>Find a doctor</label><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&scrollToDoctors()} placeholder="Doctor name or speciality"/></div></div>
               <div className="public-search-divider"/>
@@ -100,7 +101,7 @@ export default function PublicHome({ doctors = [], onPortal }) {
         <div className="public-section-heading doctors-heading"><div><span className="public-eyebrow">MEET YOUR DOCTOR</span><h2>Find care you can feel<br/>confident about.</h2><p>Verified doctor profiles will appear here after approval and publication.</p></div><div className="doctor-filters"><button className={mode==='All doctors'?'active':''} onClick={()=>setMode('All doctors')}>All doctors</button><button className={mode==='Online consultation'?'active':''} onClick={()=>setMode('Online consultation')}><Video/> Online</button></div></div>
         <div className="doctor-search-toolbar" id="doctor-search-results"><div className="doctor-search-input"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by doctor, speciality or clinic"/></div><select value={specialty} onChange={e=>setSpecialty(e.target.value)}><option value="All">All specialities</option>{specialties.map(([s])=><option key={s} value={s}>{s}</option>)}</select><span>{filtered.length} sample profiles</span></div>
         <div className="public-doctor-grid">{(showAll?filtered:filtered.slice(0,4)).map((d,i)=><article className="public-doctor-card" key={d.name}><div className="public-doctor-top"><div className={'public-doc-avatar '+(d.color||'mint')}>{d.initials||'DR'}</div><span className="sample-profile-label">VERIFIED PROFILE</span></div><h3>{d.name}</h3><p className="public-doc-specialty">{d.specialty}</p><div className="public-doc-rating"><Star/><b>{d.rating||'—'}</b><span>Doctor rating</span></div><div className="public-doc-detail"><span><BriefcaseIcon/> {d.exp||'Experience not listed'}</span><span><MapPin/> {d.hospital}</span></div><div className="public-doc-footer"><div><small>Consultation fee</small><b>{d.fee}</b></div><button className="profile-view-btn" onClick={()=>setSelected(d)}>View profile</button><button className="profile-book-btn" onClick={()=>{setBookingDoctor(d);setVisitType(mode==='Online consultation'?'Video consultation':'Chamber visit')}}>Book</button></div></article>)}</div>
-        {filtered.length===0&&<div className="public-empty-results"><Search/><b>No verified doctors listed yet</b><span>Approved doctor profiles will appear here once they are published.</span></div>}
+        {filtered.length===0&&<div className="public-empty-results"><Search/><b>{t("No verified doctors listed yet",language)}</b><span>Approved doctor profiles will appear here once they are published.</span></div>}
         {filtered.length>4&&<div className="public-view-all"><button onClick={()=>setShowAll(v=>!v)}>{showAll?'Show fewer doctors':'View all doctors'} <ArrowRight/></button></div>}
       </section>
 
