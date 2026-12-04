@@ -184,6 +184,29 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   };
   const toggleVisitType = type => setVisitTypes(old=>old.includes(type)?old.filter(x=>x!==type):[...old,type]);
   useEffect(() => {
+    if(!accessToken||!isOverview)return;
+    let active=true;
+    const loadOverview=async()=>{
+      try{
+        if(portal==='Patient'||portal==='Doctor'){
+          const data=await apiRequest('/appointments',accessToken);
+          const doctorRows=portal==='Patient'?(await apiRequest('/doctors',accessToken)).doctors||[]:[];
+          const mapped=(data.appointments||[]).map(a=>{
+            const d=doctorRows.find(x=>x.id===a.doctor_id);
+            const date=new Date(a.scheduled_at);
+            return {id:a.id,patient:a.patientName||(a.patient_id?'Patient '+a.patient_id.slice(0,6):'Patient'),doctor:d?.display_name||'Assigned doctor',type:a.visit_type==='video'?'Video':'Chamber',place:a.clinic_id||'Online consultation',date:Number.isNaN(date.getTime())?'—':date.toLocaleDateString('en-CA'),time:Number.isNaN(date.getTime())?'—':date.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),status:String(a.status||'').toLowerCase().replace(/(^|_)([a-z])/g,(_,s,l)=>(s?' ':'')+l.toUpperCase())};
+          });
+          if(active)setAppointments(mapped);
+        }else if(portal==='Staff'||portal==='Manager'){
+          const data=await apiRequest('/tasks',accessToken);
+          if(active)setLiveTasks(data.tasks||[]);
+        }
+      }catch(error){if(active)setLiveError(error.message||'Could not load dashboard activity.');}
+    };
+    loadOverview();
+    return()=>{active=false;};
+  },[accessToken,portal,page]);
+  useEffect(() => {
     if (!accessToken || !isBooking) return;
     let active = true;
     apiRequest('/doctors', accessToken).then(data => {
@@ -327,18 +350,18 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
       <section className="stats-grid dashboard-stats">{data.metrics.map((metric,i)=>{const Icon=iconSet[i];return <div className="stat-card" key={metric[0]}><div className="stat-icon"><Icon/></div><div className="stat-text"><small>{metric[0]}</small><b>{metric[1]}</b><span>{metric[2]}</span></div></div>;})}</section>
       <div className="workspace-overview-grid">
         <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>{portal==='Patient'?'Upcoming appointments':portal==='Doctor'?'Today’s schedule':portal==='Staff'?'My work queue':portal==='Manager'?'Operational activity':'Platform activity'}</h2><p>{portal==='Patient'?'Keep track of your next visits and consultation details.':'A live-style preview of the most important work in this portal.'}</p></div><CalendarDays/></div>
-          <div className="overview-list">{portal==='Staff' ? tasks.slice(0,3).map(task=><div className="overview-list-row" key={task.id}><div className="overview-list-icon"><ClipboardList/></div><div className="overview-list-main"><b>{task.title}</b><small>{task.detail}</small></div><span className={'status-chip '+(task.done?'confirmed':'waiting')}>{task.done?'Done':'Pending'}</span></div>) : (portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
+          <div className="overview-list">{portal==='Staff'||portal==='Manager' ? liveTasks.slice(0,3).map(task=><div className="overview-list-row" key={task.id}><div className="overview-list-icon"><ClipboardList/></div><div className="overview-list-main"><b>{task.title}</b><small>{task.description||task.detail||'Assigned task'}</small></div><span className={'status-chip '+String(task.status||'pending').toLowerCase()}>{task.status||'Pending'}</span></div>) : appointments.slice(0,3).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}{((portal==='Staff'||portal==='Manager')?!liveTasks.length:!appointments.length)&&<p className="empty-state">No live records are available yet.</p>}</div>
           <button className="workspace-link" onClick={()=>onNavigate?.(portal==='Patient'?'My appointments':portal==='Staff'?'My tasks':'Appointments')}>{portal==='Staff'?'View my tasks':'Open appointment list'} <ArrowRight size={15}/></button>
         </section>
         <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">QUICK ACCESS</span><h2>Common tasks</h2><p>Go directly to the tools you use most.</p></div><Activity/></div>
           <div className="overview-quick-actions">{data.actions.map((item,i)=><button key={item} onClick={()=>openAction(item)}><span>{[<CalendarCheck/>,<Video/>,<FileHeart/>,<Settings/>][i]}</span>{item}<ChevronRight size={16}/></button>)}</div>
         </section>
       </div>
-      <div className="demo-warning"><CircleAlert/><div><b>Preview workspace</b><p>Names, counts and appointments are sample data. Changes made here are temporary demo interactions; secure accounts, live booking and medical-record storage are not connected.</p></div></div>
+
     </>}
 
     {isBooking && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PATIENT SERVICES</span><h2>Book an appointment</h2><p>Choose a verified doctor and select an available real-time consultation slot.</p></div><CalendarCheck/></div>
-      {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment confirmed automatically</b><p>The selected time matched the doctor's preview availability. No manual acceptance is required in this workflow.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
+      {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment confirmed automatically</b><p>Your request was processed by the live booking system. Check the booking reference and current status in My appointments.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
       <form className="workspace-form" onSubmit={addBooking}>
         <label>Choose verified doctor<select required value={bookingDoctor} onChange={e=>setBookingDoctor(e.target.value)}><option value="">Select a verified doctor</option>{liveDoctors.map(d=><option key={d.id} value={d.id}>{d.display_name} · {d.specialty}</option>)}</select></label>{accessToken&&liveDoctors.length===0&&<p className="field-hint">No verified doctors are registered yet. Doctors appear here only after Manager approval.</p>}
         <label>Consultation type<select value={bookingType} onChange={e=>setBookingType(e.target.value)}><option>Chamber</option><option>Video</option></select></label>
