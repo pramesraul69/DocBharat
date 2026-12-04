@@ -174,7 +174,11 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
         const params = new URLSearchParams({ doctorId: bookingDoctor, date: bookingDate, visitType: bookingType.toLowerCase() });
         if (bookingType === 'Chamber' && clinic) params.set('clinicId', clinic);
         const slots = await apiRequest('/availability?' + params.toString(), accessToken);
-        if (active) setAvailableSlots(slots.slots || []);
+        if (active) {
+          const nextSlots = slots.slots || [];
+          setAvailableSlots(nextSlots);
+          if (nextSlots.length && !nextSlots.some(s => s.label === bookingTime)) setBookingTime(nextSlots[0].label);
+        }
       } catch (error) { if (active) setLiveError(error.message); }
     };
     load();
