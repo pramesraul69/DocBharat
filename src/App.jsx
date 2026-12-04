@@ -71,7 +71,7 @@ function App() {
       setLoginContact(contact);
       setChallengeId(data.challengeId);
       setOtpSent(true);
-      setNotice('A 6-digit OTP has been sent to your WhatsApp.');
+      setNotice(t('A 6-digit OTP has been sent to your WhatsApp.',language));
     } catch (e) {
       const messages = {
         whatsapp_provider_not_configured: 'WhatsApp Access Token or Phone Number ID is not configured on the server.',
@@ -86,9 +86,9 @@ function App() {
   };
 
   const verifyOtp = async () => {
-    if (authMode === 'signup' && signupName.trim().length < 2) { setNotice('Enter your full name (at least 2 characters).'); return; }
+    if (authMode === 'signup' && signupName.trim().length < 2) { setNotice(t('Enter your full name (at least 2 characters).',language)); return; }
     if (!challengeId || !/^[0-9]{6}$/.test(otp)) {
-      setNotice('Enter the 6-digit OTP received on WhatsApp.');
+      setNotice(t('Enter the 6-digit OTP received on WhatsApp.',language));
       return;
     }
     setOtpBusy(true); setNotice('');
@@ -108,7 +108,7 @@ function App() {
       setPortal(actualPortal);
       setPage('Overview');
       setShowLogin(false);
-      setNotice('WhatsApp OTP verified. You are securely signed in.');
+      setNotice(t('WhatsApp OTP verified. You are securely signed in.',language));
     } catch (e) {
       const messages = {
         incorrect_code: 'Incorrect OTP. Please try again.',
@@ -126,16 +126,16 @@ function App() {
     <div className="auth-card"><label className="auth-language language-picker"><Languages size={16}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="auth-card-brand"><div className="auth-card-logo"><HeartPulse size={25}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div>
       <div className="auth-eyebrow">{t("WELCOME TO DOCBHARAT",language)}</div>
       <h1>{t(authMode === 'login' ? 'Welcome back' : 'Create your account',language)}</h1>
-      <p className="auth-description">{authMode === 'login' ? 'Sign in securely using your WhatsApp number.' : 'Enter the details below to create a new Patient account.'}</p>
+      <p className="auth-description">{authMode === 'login' ? t('Sign in securely using your WhatsApp number.',language) : t('Enter the details below to create a new Patient account.',language)}</p>
       <div className="auth-tabs" role="tablist" aria-label="Account access">
         <button type="button" role="tab" aria-selected={authMode === 'login'} className={authMode === 'login' ? 'active' : ''} onClick={()=>{setAuthMode('login');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("Login",language)}</button>
         <button type="button" role="tab" aria-selected={authMode === 'signup'} className={authMode === 'signup' ? 'active' : ''} onClick={()=>{setAuthMode('signup');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("Sign Up",language)}</button>
       </div>
-      {authMode === 'signup' && <label className="auth-field"><span>{t("Your full name",language)}</span><input type="text" autoComplete="name" value={signupName} onChange={e=>setSignupName(e.target.value)} placeholder="Example: Rahul Sharma" disabled={otpSent}/></label>}
+      {authMode === 'signup' && <label className="auth-field"><span>{t("Your full name",language)}</span><input type="text" autoComplete="name" value={signupName} onChange={e=>setSignupName(e.target.value)} placeholder={t("Example: Rahul Sharma",language)} disabled={otpSent}/></label>}
       <label className="auth-field"><span>{t("WhatsApp mobile number",language)}</span><div className="auth-phone-input"><span className="auth-country">🇮🇳 +91</span><input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="98765 43210" disabled={otpSent}/></div></label>
       {otpSent && <label className="auth-field"><span>{t("6-digit OTP",language)}</span><input className="auth-otp-input" id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••"/></label>}
       <div className="auth-helper"><ShieldCheck size={14}/><span>{t("WhatsApp OTP only · No email or SMS OTP",language)}</span></div>
-      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? 'Sending OTP…' : authMode === 'signup' ? 'Create account with OTP' : 'Send WhatsApp OTP'} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? 'Verifying…' : authMode === 'signup' ? 'Verify & Create Account' : 'Verify & Login'} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>{t("Resend OTP",language)}</button></div>}
+      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? t('Sending OTP…',language) : authMode === 'signup' ? t('Create account with OTP',language) : t('Send WhatsApp OTP',language)} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? t('Verifying…',language) : authMode === 'signup' ? t('Verify & Create Account',language) : t('Verify & Login',language)} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>{t("Resend OTP",language)}</button></div>}
       {notice && <p className="auth-message" role="status" aria-live="polite">{notice}</p>}
       <p className="auth-terms">{t("By continuing, you agree to DocBharat's Terms of Service and Privacy Policy. Never share your OTP.",language)}</p>
       <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("← Back to DocBharat home",language)}</button>
