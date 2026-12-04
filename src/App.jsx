@@ -28,6 +28,8 @@ function App() {
   });
   const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Staff', STAFF: 'Staff', OWNER: 'Staff' };
   const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
+  const staffRole = session?.user?.role || 'STAFF';
+  const navItems = portal === 'Staff' ? [...portalInfo.Staff.items, ...(staffRole === 'OWNER' ? ['Doctor verification','Users & roles','All bookings','Reports & audit logs','Attendance'] : staffRole === 'MANAGER' ? ['Regional operations','District network','Staff management','Support & issues','Attendance'] : ['Attendance'])] : portalInfo[portal].items;
   const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -150,7 +152,7 @@ function App() {
       <div className="portal-label">{t('Workspace',language).toUpperCase()}</div>
       <div className="portal-switch"><span className="avatar-small">{portal[0]}</span><span className="portal-current">{t(portal,language)} Portal</span><ShieldCheck size={15}/></div>
       <div className="portal-label nav-label">{t('MENU',language)}</div>
-      <nav>{portalInfo[portal].items.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item);setMobileOpen(false);setNotice('')}}>
+      <nav>{navItems.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item);setMobileOpen(false);setNotice('')}}>
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
         <span>{t(item,language)}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
       </button>)}</nav>
@@ -166,7 +168,7 @@ function App() {
           <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Upcoming appointments" value="2" note="Next: Tomorrow, 10:30 AM"/><Stat icon={<FileHeart/>} label="Medical records" value="8" note="Your health history"/><Stat icon={<HeartPulse/>} label="Health profile" value="Complete" note="Profile is up to date"/></section>
           <section className="section-head"><div><h2>Find your specialist</h2><p>Connect with experienced and verified doctors</p></div><button className="text-btn" onClick={()=>{setPage('Find a doctor');setSearch('')}}>View all doctors <ArrowRight size={16}/></button></section>
           <div className="doctor-grid">{filtered.map(d=><DoctorCard key={d.name} doctor={d} onBook={()=>{setSelectedDoctor(d);setShowBooking(true);setBooked(false)}}/>)}</div>
-        </>:<RoleDashboard portal={portal} page={page} language={language} onAction={action} onNavigate={setPage}/>}
+        </>:<RoleDashboard portal={portal} role={staffRole} page={page} language={language} onAction={action} onNavigate={setPage}/>}
         <footer><span>© 2026 DocBharat</span><span><ShieldCheck size={14}/> Your health information deserves privacy</span><span>Help · Privacy · Terms</span></footer>
       </div>
     </main>
