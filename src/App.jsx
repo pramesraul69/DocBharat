@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 
 function App() {
-  const [language, setLanguage] = useState(() => { try { return localStorage.getItem('docbharat_language') || 'English'; } catch { return 'English'; } });
-  const changeLanguage = (value) => { setLanguage(value); try { localStorage.setItem('docbharat_language', value); } catch {} document.documentElement.lang = value === 'বাংলা' ? 'bn' : value === 'हिन्दी' ? 'hi' : 'en'; };
+  const [language, setLanguage] = useState(() => { try { const saved = localStorage.getItem('docbharat_language'); return languageOptions.some(option => option.value === saved) ? saved : 'English'; } catch { return 'English'; } });
+  const changeLanguage = (value) => { const next = languageOptions.some(option => option.value === value) ? value : 'English'; setLanguage(next); try { localStorage.setItem('docbharat_language', next); } catch {} document.documentElement.lang = next === 'বাংলা' ? 'bn' : next === 'हिन्दी' ? 'hi' : 'en'; };
   if (typeof document !== 'undefined') document.documentElement.lang = language === 'বাংলা' ? 'bn' : language === 'हिन्दी' ? 'hi' : 'en';
   const [session, setSession] = useState(() => {
     try {
