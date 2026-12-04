@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { portalInfo } from './config/portals.js';
+import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
 import {
