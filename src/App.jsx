@@ -118,7 +118,7 @@ function App() {
         wrong_portal: 'This number is registered on another portal. Select the correct portal.',
         name_required: 'Enter your full name (at least 2 characters) to create an account.'
       };
-      setNotice(messages[e.message] || 'OTP verification failed. Please try again.');
+      setNotice(t(messages[e.message] || 'OTP verification failed. Please try again.',language));
     } finally { setOtpBusy(false); }
   };
 
