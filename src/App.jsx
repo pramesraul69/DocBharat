@@ -74,15 +74,15 @@ function App() {
   const requestOtp = async () => {
     setNotice(''); setOtpVerified(false); setOtp(''); setChallengeId('');
     let contact = loginContact.trim();
-    if (loginMethod === 'SMS') { contact = contact.replace(/[\s()-]/g, ''); if (/^[6-9]\d{9}$/.test(contact)) contact = '+91' + contact; }
+    if (loginMethod === 'SMS' || loginMethod === 'WhatsApp') { contact = contact.replace(/[\s()-]/g, ''); if (/^[6-9]\d{9}$/.test(contact)) contact = '+91' + contact; }
     if (!contact) { setNotice('Please enter your ' + (loginMethod === 'SMS' ? 'mobile number.' : 'email address.')); return; }
     setOtpBusy(true);
     try {
       const res = await fetch(apiBase + '/auth/otp/request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({channel:loginMethod, contact}) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'OTP could not be sent.');
-      setLoginContact(contact); setChallengeId(data.challengeId); setNotice((loginMethod === 'SMS' ? 'SMS OTP sent.' : 'Email OTP sent.') + ' Enter the 6-digit code to continue.');
-    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'Email OTP error: ' + String(e?.message || 'Unknown error').slice(0, 180)); }
+      setLoginContact(contact); setChallengeId(data.challengeId); setNotice((loginMethod === 'WhatsApp' ? 'WhatsApp OTP sent.' : loginMethod === 'SMS' ? 'SMS OTP sent.' : 'Email OTP sent.') + ' Enter the 6-digit code to continue.');
+    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : (loginMethod === 'WhatsApp' ? 'WhatsApp OTP error: ' : loginMethod === 'SMS' ? 'SMS OTP error: ' : 'Email OTP error: ') + String(e?.message || 'Unknown error').slice(0, 180)); }
     finally { setOtpBusy(false); }
   };
   const verifyOtp = async () => {
@@ -119,10 +119,10 @@ function App() {
       {(loginRole==='Patient'||loginRole==='Doctor applicant')&&<><label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>Full name <span style={{fontWeight:400,color:'#8ca0a5'}}>(for new accounts)</span></label><input value={loginName} onChange={e=>setLoginName(e.target.value)} maxLength={100} placeholder="Your full name" autoComplete="name" style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12}}/></>}
       <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Sign in with</label>
       <select value={loginMethod} onChange={e=>setLoginMethod(e.target.value)} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12,color:'#31545d'}}>
-        <option value="Email">Email OTP</option><option value="SMS">Mobile OTP</option>
+        <option value="Email">Email OTP</option><option value="WhatsApp">WhatsApp OTP</option><option value="SMS">SMS OTP</option>
       </select>
-      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>{loginMethod==='SMS'?'Mobile number':'Email address'}</label>
-      <input value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder={loginMethod==='SMS'?'+91 98765 43210':'you@example.com'} type={loginMethod==='SMS'?'tel':'email'} autoComplete={loginMethod==='SMS'?'tel':'email'} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12}}/>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>{loginMethod==='Email'?'Email address':'Mobile number'}</label>
+      <input value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder={loginMethod==='Email'?'you@example.com':'+91 98765 43210'} type={loginMethod==='Email'?'email':'tel'} autoComplete={loginMethod==='Email'?'email':'tel'} style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',marginBottom:12}}/>
       <button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#159b7b',color:'#fff',fontWeight:700,cursor:'pointer'}}>{otpBusy?'Please wait…':'Send OTP'}</button>
       {challengeId&&<><label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',margin:'16px 0 8px'}}>6-digit verification code</label><input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter OTP" style={{width:'100%',height:46,border:'1px solid #dce8e8',borderRadius:10,padding:'0 12px',letterSpacing:5}}/><button type="button" disabled={otpBusy||otp.length!==6} onClick={verifyOtp} style={{width:'100%',height:46,border:0,borderRadius:10,background:'#173b49',color:'#fff',fontWeight:700,cursor:'pointer',marginTop:10}}>{otpBusy?'Verifying…':'Verify & sign in'}</button></>}
       <button type="button" onClick={()=>{setDemoMode(true);setShowLogin(false);setPortal('Patient');setPage('Overview');setCurrentUser(null);setNotice('Demo preview is active. No real account is signed in.')}} style={{width:'100%',height:44,marginTop:12,border:'1px solid #b9d9d2',borderRadius:10,background:'#f0faf7',color:'#147e6a',fontWeight:750,cursor:'pointer'}}>Explore all portals · Demo preview</button>
