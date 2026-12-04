@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
-import { translate as t } from './i18n.js';
+import { translate as t, languageOptions } from './i18n.js';
 import {
   Activity, ArrowRight, Bell, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, CreditCard, FileHeart, HeartPulse, Languages, LayoutDashboard,
@@ -11,8 +11,9 @@ import {
 } from 'lucide-react';
 
 function App() {
-  const [language] = useState('English');
-  if (typeof document !== 'undefined') document.documentElement.lang = 'en';
+  const [language, setLanguage] = useState(() => { try { return localStorage.getItem('docbharat_language') || 'English'; } catch { return 'English'; } });
+  const changeLanguage = (value) => { setLanguage(value); try { localStorage.setItem('docbharat_language', value); } catch {} document.documentElement.lang = value === 'বাংলা' ? 'bn' : value === 'हिन्दी' ? 'hi' : 'en'; };
+  if (typeof document !== 'undefined') document.documentElement.lang = language === 'বাংলা' ? 'bn' : language === 'हिन्दी' ? 'hi' : 'en';
   const [session, setSession] = useState(() => {
     try {
       const saved = sessionStorage.getItem('docbharat_session');
@@ -35,7 +36,7 @@ function App() {
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showBooking, setShowBooking] = useState(false);
   const [booked, setBooked] = useState(false);
-  const isBn = false;
+  const isBn = language === 'বাংলা';
   const filtered = useMemo(() => doctors.filter(d => `${d.name} ${d.specialty} ${d.hospital}`.toLowerCase().includes(search.toLowerCase())), [search]);
 
   const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
@@ -121,8 +122,8 @@ function App() {
     } finally { setOtpBusy(false); }
   };
 
-  if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">{t("YOUR HEALTHCARE, ONE CONNECTION AWAY",language)}</div><h1>{t("Trusted care begins with a simpler sign-in.",language)}</h1><p className="auth-lead">Create your DocBharat account or sign in securely using your WhatsApp number.</p><div className="auth-benefits"><div><span><ShieldCheck size={18}/></span><p><b>Secure WhatsApp verification</b><small>We will verify your identity by sending an OTP to your number.</small></p></div><div><span><Stethoscope size={18}/></span><p><b>One account, the right portal</b><small>Your authorised account will open the Patient, Doctor, or Staff portal.</small></p></div><div><span><HeartPulse size={18}/></span><p><b>Care that stays connected</b><small>New accounts start as Patient. You can apply to become a Doctor.</small></p></div></div><div className="auth-footnote">DocBharat · Healthcare access made simpler</div></section>
-    <div className="auth-card"><div className="auth-card-brand"><div className="auth-card-logo"><HeartPulse size={25}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div>
+  if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">{t("YOUR HEALTHCARE, ONE CONNECTION AWAY",language)}</div><h1>{t("Trusted care begins with a simpler sign-in.",language)}</h1><p className="auth-lead">{t("Create your DocBharat account or sign in securely using your WhatsApp number.",language)}</p><div className="auth-benefits"><div><span><ShieldCheck size={18}/></span><p><b>Secure WhatsApp verification</b><small>{t("We will verify your identity by sending an OTP to your number.",language)}</small></p></div><div><span><Stethoscope size={18}/></span><p><b>One account, the right portal</b><small>{t("Your authorised account will open the Patient, Doctor, or Staff portal.",language)}</small></p></div><div><span><HeartPulse size={18}/></span><p><b>Care that stays connected</b><small>{t("New accounts start as Patient. You can apply to become a Doctor.",language)}</small></p></div></div><div className="auth-footnote">DocBharat · Healthcare access made simpler</div></section>
+    <div className="auth-card"><label className="auth-language language-picker"><Languages size={16}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="auth-card-brand"><div className="auth-card-logo"><HeartPulse size={25}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div>
       <div className="auth-eyebrow">{t("WELCOME TO DOCBHARAT",language)}</div>
       <h1>{t(authMode === 'login' ? 'Welcome back' : 'Create your account',language)}</h1>
       <p className="auth-description">{authMode === 'login' ? 'Sign in securely using your WhatsApp number.' : 'Enter the details below to create a new Patient account.'}</p>
@@ -132,16 +133,16 @@ function App() {
       </div>
       {authMode === 'signup' && <label className="auth-field"><span>{t("Your full name",language)}</span><input type="text" autoComplete="name" value={signupName} onChange={e=>setSignupName(e.target.value)} placeholder="Example: Rahul Sharma" disabled={otpSent}/></label>}
       <label className="auth-field"><span>{t("WhatsApp mobile number",language)}</span><div className="auth-phone-input"><span className="auth-country">🇮🇳 +91</span><input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="98765 43210" disabled={otpSent}/></div></label>
-      {otpSent && <label className="auth-field"><span>6-digit OTP</span><input className="auth-otp-input" id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••"/></label>}
-      <div className="auth-helper"><ShieldCheck size={14}/><span>WhatsApp OTP only · No email or SMS OTP</span></div>
-      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? 'Sending OTP…' : authMode === 'signup' ? 'Create account with OTP' : 'Send WhatsApp OTP'} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? 'Verifying…' : authMode === 'signup' ? 'Verify & Create Account' : 'Verify & Login'} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>Resend OTP</button></div>}
+      {otpSent && <label className="auth-field"><span>{t("6-digit OTP",language)}</span><input className="auth-otp-input" id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••"/></label>}
+      <div className="auth-helper"><ShieldCheck size={14}/><span>{t("WhatsApp OTP only · No email or SMS OTP",language)}</span></div>
+      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? 'Sending OTP…' : authMode === 'signup' ? 'Create account with OTP' : 'Send WhatsApp OTP'} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? 'Verifying…' : authMode === 'signup' ? 'Verify & Create Account' : 'Verify & Login'} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>{t("Resend OTP",language)}</button></div>}
       {notice && <p className="auth-message" role="status" aria-live="polite">{notice}</p>}
-      <p className="auth-terms">By continuing, you agree to DocBharat's Terms of Service and Privacy Policy. Never share your OTP.</p>
-      <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>← Back to DocBharat home</button>
+      <p className="auth-terms">{t("By continuing, you agree to DocBharat's Terms of Service and Privacy Policy. Never share your OTP.",language)}</p>
+      <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("← Back to DocBharat home",language)}</button>
     </div>
   </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome language={language} doctors={[]} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
@@ -156,9 +157,9 @@ function App() {
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>{t('Your care matters',language)}</b><p>{t('Keep your health information private and in your control.',language)}</p></div><button className="nav-item" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setNotice('You have been signed out securely.')}}><LogOut/><span>{t('Sign out',language)}</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">{t('Workspace',language)} <span>/</span> <b>{t(page,language)}</b></div><div className="top-actions"><span className="language-label">English</span><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{t(portal,language)} portal</small></div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">{t('Workspace',language)} <span>/</span> <b>{t(page,language)}</b></div><div className="top-actions"><label className="language-picker"><Languages size={17}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{t(portal,language)} portal</small></div><ChevronDown size={15}/></div></div></header>
       <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page === 'Overview' ? 'Good day, ' + (session?.user?.name || portal) : t(page, language)}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
+        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page === 'Overview' ? t('Good day, ', language) + (session?.user?.name || t(portal, language)) : t(page, language)}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
         {page==='Find a doctor'?<>
           <section className="hero"><div className="hero-copy"><span className="hero-tag"><HeartPulse size={14}/> HEALTHCARE, MADE EASIER</span><h2>Better health starts<br/>with the right doctor.</h2><p>Find trusted specialists, book appointments and get care from wherever you are.</p><div className="searchbar"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setSearch(query)} placeholder="Search doctor, speciality or clinic"/><button onClick={()=>setSearch(query)}>Search</button></div><div className="hero-points"><span><CheckCircle2/> Verified doctors</span><span><CheckCircle2/> Easy appointments</span><span><CheckCircle2/> Online consultations</span></div></div><div className="hero-art"><div className="art-circle"><div className="doctor-illustration"><Stethoscope size={62}/><span>+</span></div></div><div className="float-card top"><ShieldCheck/><div><b>Verified care</b><small>Trusted professionals</small></div></div><div className="float-card bottom"><Video/><div><b>Online consultation</b><small>Care from home</small></div></div></div></section>
