@@ -8,19 +8,12 @@ import {
   Phone, Mail, MoreHorizontal, CircleAlert, TrendingUp, Clock, UserCheck
 } from 'lucide-react';
 
-const doctors = ['Dr. Ananya Sen', 'Dr. Rahul Mehta', 'Dr. Farah Khan', 'Dr. Arjun Das'];
-const seedAppointments = [
-  { id: 1, patient: 'Aarav Sharma', doctor: 'Dr. Ananya Sen', type: 'Chamber', place: 'City Heart Centre', date: '2026-12-05', time: '10:30 AM', status: 'Confirmed' },
-  { id: 2, patient: 'Diya Roy', doctor: 'Dr. Rahul Mehta', type: 'Video', place: 'Online consultation', date: '2026-12-05', time: '12:00 PM', status: 'Waiting' },
-  { id: 3, patient: 'Kabir Das', doctor: 'Dr. Farah Khan', type: 'Chamber', place: 'Little Steps Hospital', date: '2026-12-06', time: '04:30 PM', status: 'Confirmed' },
-  { id: 4, patient: 'Meera Das', doctor: 'Dr. Arjun Das', type: 'Video', place: 'Online consultation', date: '2026-12-06', time: '05:00 PM', status: 'Requested' }
-];
 const portalData = {
-  Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','2','Your next appointments'],['Saved doctors','4','Your preferred specialists'],['Health records','8','Documents in your file'],['Prescriptions','3','Recent prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
-  Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'8','5 chamber · 3 video'],['Waiting patients','3','Require your attention'],['Video consultations','3','Scheduled today'],['Availability','Open','Next slot 4:30 PM']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
+  Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','—','Live appointments'],['Saved doctors','—','Your saved specialists'],['Health records','—','Your uploaded documents'],['Prescriptions','—','Your prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
+  Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'—','Live schedule'],['Waiting patients','—','Live waiting list'],['Video consultations','—','Scheduled video visits'],['Availability','Not set','Set your working hours']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
   Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','24','Across assigned districts'],['Staff assigned','18','Regional support team'],['Open support issues','9','3 need escalation'],['Tasks in progress','16','Across your assigned region']], actions: ['Manage district network','Manage regional staff','Resolve support issues','Review reports'] },
   Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','16','Patient and doctor queries'],['Doctor support requests','5','Need assistance'],['Tasks assigned','6','2 due today'],['Open escalations','2','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
-  'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','12,840','Illustrative demo figure'],['Active doctors','486','18 reviews pending'],['Pending verifications','18','Doctor applications to review'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Manage staff and managers','Review reports and audit logs'] }
+  'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','—','Live platform count'],['Active doctors','—','Verified doctors only'],['Pending verifications','—','Live application queue'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Manage staff and managers','Review reports and audit logs'] }
 };
 const iconSet = [CalendarDays, Users, Video, ClipboardList];
 const initialTasks = [
@@ -37,34 +30,34 @@ const demoUsers = [
 
 export default function RoleDashboard({ portal, page, onAction, onNavigate, accessToken }) {
   const data = portalData[portal] || portalData.Patient;
-  const [appointments, setAppointments] = useState(seedAppointments);
+  const [appointments, setAppointments] = useState([]);
   const [tasks, setTasks] = useState(initialTasks);
   const [query, setQuery] = useState('');
   const [bookingType, setBookingType] = useState('Chamber');
-  const [bookingDoctor, setBookingDoctor] = useState(doctors[0]);
-  const [bookingDate, setBookingDate] = useState('2026-12-07');
-  const [bookingTime, setBookingTime] = useState('10:30 AM');
-  const [clinic, setClinic] = useState('City Heart Centre');
+  const [bookingDoctor, setBookingDoctor] = useState('');
+  const [bookingDate, setBookingDate] = useState(new Date().toLocaleDateString('en-CA'));
+  const [bookingTime, setBookingTime] = useState('');
+  const [clinic, setClinic] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
   const [days, setDays] = useState(['Mon','Tue','Wed','Thu','Fri']);
-  const [approval, setApproval] = useState({ 'Dr. Nikhil Bose': 'Pending', 'Dr. Sana Ali': 'Pending' });
+  const [approval, setApproval] = useState({});
   const [newTask, setNewTask] = useState('');
-  const [users, setUsers] = useState(demoUsers);
+  const [users, setUsers] = useState([]);
   const [reportRange, setReportRange] = useState('Last 7 days');
   const [notice, setNotice] = useState('');
   const [bookingDone, setBookingDone] = useState(false);
-  const [profileName, setProfileName] = useState(portal === 'Doctor' ? 'Dr. Ananya Sen' : 'DocBharat team');
-  const [specialty, setSpecialty] = useState('Cardiology');
-  const [fee, setFee] = useState('800');
+  const [profileName, setProfileName] = useState('');
+  const [specialty, setSpecialty] = useState('');
+  const [fee, setFee] = useState('0');
   const [saved, setSaved] = useState(false);
   const [prescriptions, setPrescriptions] = useState([]);
   const [regionState, setRegionState] = useState('West Bengal');
   const [regionDistrict, setRegionDistrict] = useState('Kolkata');
-  const [assignedStaff, setAssignedStaff] = useState(['Rahul Roy']);
-  const [staffCandidate, setStaffCandidate] = useState('Maya Das');
+  const [assignedStaff, setAssignedStaff] = useState([]);
+  const [staffCandidate, setStaffCandidate] = useState('');
   const [issueTitle, setIssueTitle] = useState('');
-  const [issues, setIssues] = useState([{id:1,title:'Doctor onboarding support',district:'Kolkata',status:'Open'},{id:2,title:'Patient appointment query',district:'Howrah',status:'In progress'}]);
+  const [issues, setIssues] = useState([]);
   const [staffSupport, setStaffSupport] = useState('');
   const [liveApplications, setLiveApplications] = useState([]);
   const [liveDoctors, setLiveDoctors] = useState([]);
@@ -89,6 +82,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const updateAppointment = (id,status) => setAppointments(rows => rows.map(row => row.id === id ? {...row,status} : row));
   const addBooking = async (event) => {
     event.preventDefault();
+    if (!accessToken) { notify('Please sign in to book with a verified DocBharat doctor.'); return; }
     if (accessToken) {
       const slot = availableSlots.find(s => s.label === bookingTime || s.scheduledAt === bookingTime);
       if (!slot) { notify('Please select an available time slot.'); return; }
@@ -109,19 +103,8 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
       finally { setBookingBusy(false); }
       return;
     }
-    const selectedDay = new Date(bookingDate + 'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
-    const [hourText, minuteText] = bookingTime.replace(' AM','').replace(' PM','').split(':');
-    let hour = Number(hourText) % 12;
-    if (bookingTime.includes('PM')) hour += 12;
-    const slotMinutes = hour * 60 + Number(minuteText);
-    const startMinutes = Number(startTime.slice(0,2))*60 + Number(startTime.slice(3,5));
-    const endMinutes = Number(endTime.slice(0,2))*60 + Number(endTime.slice(3,5));
-    if (!days.includes(selectedDay) || slotMinutes < startMinutes || slotMinutes >= endMinutes) { notify('No available slot at this date and time. Please select another time.'); return; }
-    const slotTaken = appointments.some(a=>a.doctor===bookingDoctor&&a.date===bookingDate&&a.time===bookingTime&&a.status!=='Cancelled'&&a.status!=='Declined');
-    if (slotTaken) { notify('This time slot is already booked. Please choose another.'); return; }
-    setAppointments(rows => [{id:Date.now(),patient:'Demo patient',doctor:bookingDoctor,type:bookingType,place:bookingType === 'Video' ? 'Online consultation' : clinic,date:bookingDate,time:bookingTime,status:'Confirmed'},...rows]);
-    setBookingDone(true);
-    notify('Preview booking created locally only.');
+    notify('Live booking requires an available, verified doctor account. No demo booking is created.');
+    return;
   };
   const toggleDay = day => setDays(old => old.includes(day) ? old.filter(d=>d!==day) : [...old,day]);
   const addTask = async event => {
@@ -242,9 +225,10 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
           }
           if (active) { setAppointments(mapped); setLiveWaitlist(waitRows); }
         }
-        if (showApprovals) {
+        if (showApprovals || showDoctorApplication) {
           const data = await apiRequest('/doctor-applications', accessToken);
-          if (active) setLiveApplications(data.applications || []);
+          if (active && showApprovals) setLiveApplications(data.applications || []);
+          if (active && showDoctorApplication) setApplicationStatus((data.applications || [])[0] || null);
         }
         if (showTasks) {
           const data = await apiRequest('/tasks', accessToken);
@@ -326,12 +310,12 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     {isBooking && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PATIENT SERVICES</span><h2>Book an appointment</h2><p>Choose a verified doctor and select an available real-time consultation slot.</p></div><CalendarCheck/></div>
       {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment confirmed automatically</b><p>The selected time matched the doctor's preview availability. No manual acceptance is required in this workflow.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
       <form className="workspace-form" onSubmit={addBooking}>
-        <label>Choose doctor<select required value={bookingDoctor} onChange={e=>setBookingDoctor(e.target.value)}>{accessToken ? liveDoctors.map(d=><option key={d.id} value={d.id}>{d.display_name} · {d.specialty}</option>) : doctors.map(d=><option key={d}>{d}</option>)}</select></label>
+        <label>Choose verified doctor<select required value={bookingDoctor} onChange={e=>setBookingDoctor(e.target.value)}><option value="">Select a verified doctor</option>{liveDoctors.map(d=><option key={d.id} value={d.id}>{d.display_name} · {d.specialty}</option>)}</select></label>{accessToken&&liveDoctors.length===0&&<p className="field-hint">No verified doctors are registered yet. Doctors appear here only after Manager approval.</p>}
         <label>Consultation type<select value={bookingType} onChange={e=>setBookingType(e.target.value)}><option>Chamber</option><option>Video</option></select></label>
-        {bookingType==='Chamber'&&<label>Clinic / chamber<select value={clinic} onChange={e=>setClinic(e.target.value)}>{accessToken ? liveClinics.map(c=><option key={c.id} value={c.id}>{c.clinic_name} · {c.city}</option>) : <><option>City Heart Centre</option><option>SkinCare Clinic</option><option>Little Steps Hospital</option></>}</select></label>}
-        <label>Preferred date<input type="date" min="2026-12-04" required value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label>
-        <label>Available time<select value={bookingTime} onChange={e=>setBookingTime(e.target.value)}>{accessToken ? availableSlots.map(s=><option key={s.scheduledAt} value={s.label}>{s.label} · {s.status==='WAITING'?'Waiting list ('+s.waitingCount+')':(s.availableSpots+' spots left / '+s.capacity)}</option>) : ['09:00 AM','10:30 AM','12:00 PM','02:30 PM','04:30 PM','05:00 PM'].map(t=><option key={t}>{t}</option>)}</select></label>
-        <button className="primary-btn" type="submit" disabled={bookingBusy || (accessToken && !availableSlots.length)}><CalendarDays size={16}/> {bookingBusy ? 'Booking…' : (availableSlots.find(s=>s.label===bookingTime)?.status==='WAITING'?'Join waiting list':'Book appointment')}</button>{accessToken && !availableSlots.length && <p className="field-hint">No future appointment times found for this date. Choose another date or consultation type.</p>}{accessToken && availableSlots.find(s=>s.label===bookingTime)?.status==='WAITING' && <p className="field-hint">This time has reached its patient limit. You can still join the waiting list; confirmation is automatic if a place opens.</p>}
+        {bookingType==='Chamber'&&<label>Clinic / chamber<select required value={clinic} onChange={e=>setClinic(e.target.value)}><option value="">Select chamber</option>{liveClinics.map(c=><option key={c.id} value={c.id}>{c.clinic_name} · {c.city}</option>)}</select></label>}
+        <label>Preferred date<input type="date" min={new Date().toLocaleDateString('en-CA')} required value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label>
+        <label>Available time<select required value={bookingTime} onChange={e=>setBookingTime(e.target.value)}><option value="">Select an available time</option>{availableSlots.map(s=><option key={s.scheduledAt} value={s.label}>{s.label} · {s.status==='WAITING'?'Waiting list ('+s.waitingCount+')':(s.availableSpots+' spots left / '+s.capacity)}</option>)}</select></label>
+        <button className="primary-btn" type="submit" disabled={bookingBusy || !accessToken || !bookingDoctor || !bookingTime || (bookingType==='Chamber'&&!clinic) || !availableSlots.length}><CalendarDays size={16}/> {bookingBusy ? 'Booking…' : (availableSlots.find(s=>s.label===bookingTime)?.status==='WAITING'?'Join waiting list':'Book appointment')}</button>{accessToken && !availableSlots.length && <p className="field-hint">No future appointment times found for this date. Choose another date or consultation type.</p>}{accessToken && availableSlots.find(s=>s.label===bookingTime)?.status==='WAITING' && <p className="field-hint">This time has reached its patient limit. You can still join the waiting list; confirmation is automatic if a place opens.</p>}
       </form>}
     </section>}
 
@@ -346,9 +330,9 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
       <div className="workspace-form"><label>Clinic / chamber name<input value={clinic} onChange={e=>setClinic(e.target.value)}/></label><label>Start time<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End time<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)}/></label><div className="day-picker"><b>Working days</b><div>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><button type="button" key={day} className={days.includes(day)?'selected':''} onClick={()=>toggleDay(day)}>{day}</button>)}</div></div><button className="primary-btn" onClick={()=>notify('Availability saved in this browser preview only.')}><Save size={16}/> Save availability</button><p className="field-hint">Selected: {days.join(', ')||'No working days'} · {startTime}–{endTime}</p></div>
     </section>}
 
-    {showDoctorApplication && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>Doctor registration</h2><p>Submit your professional details for review by the Manager assigned to your district.</p></div><Stethoscope/></div>{!accessToken ? <p className="field-hint">Sign in with your patient account to submit an application.</p> : <form className="workspace-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{setBookingBusy(true);const file=d.get('document');let paths=[];if(file?.size){const uploaded=await uploadPrivateFile(file,accessToken,'doctor-applications');paths=[uploaded.storagePath];}const payload={fullName:d.get('fullName'),specialty:d.get('specialty'),qualification:d.get('qualification'),experienceYears:Number(d.get('experienceYears')),registrationNumber:d.get('registrationNumber'),city:d.get('city'),district:d.get('district'),state:d.get('state'),clinicName:d.get('clinicName'),clinicAddress:d.get('clinicAddress'),consultationFeePaise:Math.round(Number(d.get('fee')||0)*100),bio:d.get('bio'),documentPaths:paths};const result=await apiRequest('/doctor-applications',accessToken,{method:'POST',body:JSON.stringify(payload)});setApplicationStatus(result.application);notify('Doctor application submitted for Manager review.');form.reset();}catch(error){notify('Application failed: '+error.message);}finally{setBookingBusy(false);}}}><label>Full name<input name="fullName" required/></label><label>Specialty<input name="specialty" required/></label><label>Qualification<input name="qualification" required/></label><label>Medical registration number<input name="registrationNumber" required/></label><label>Experience (years)<input name="experienceYears" type="number" min="0" max="80" defaultValue="0" required/></label><label>Consultation fee (₹)<input name="fee" type="number" min="0" defaultValue="0"/></label><label>City<input name="city" required/></label><label>District<input name="district" required/></label><label>State<input name="state" required/></label><label>Clinic name<input name="clinicName"/></label><label>Clinic address<input name="clinicAddress"/></label><label>Professional profile<textarea name="bio" rows="3"/></label><label>Registration document (PDF/JPG/PNG, max 6 MB)<input name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp"/></label><button className="primary-btn" disabled={bookingBusy}>{bookingBusy?'Submitting…':'Submit for Manager approval'}</button></form>}{applicationStatus&&<div className="review-row"><div className="review-info"><b>Application submitted</b><small>{applicationStatus.status} · {applicationStatus.created_at ? new Date(applicationStatus.created_at).toLocaleString() : 'Awaiting review'}</small></div><span className="status-chip pending">{applicationStatus.status}</span></div>}</section>}
+    {showDoctorApplication && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>Doctor registration</h2><p>Submit your professional details for review by the Manager assigned to your district.</p></div><Stethoscope/></div>{!accessToken ? <p className="field-hint">Sign in with your patient account to submit an application.</p> : <form className="workspace-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{setBookingBusy(true);const file=d.get('document');if(!file||!file.size||file.size>6*1024*1024)throw new Error('A valid registration document up to 6 MB is required.');if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Upload a PDF, JPG, PNG or WEBP document.');const uploaded=await uploadPrivateFile(file,accessToken,'doctor-applications');const paths=[uploaded.storagePath];const payload={fullName:d.get('fullName'),specialty:d.get('specialty'),qualification:d.get('qualification'),experienceYears:Number(d.get('experienceYears')),registrationNumber:d.get('registrationNumber'),city:d.get('city'),district:d.get('district'),state:d.get('state'),clinicName:d.get('clinicName'),clinicAddress:d.get('clinicAddress'),consultationFeePaise:Math.round(Number(d.get('fee')||0)*100),bio:d.get('bio'),documentPaths:paths};const result=await apiRequest('/doctor-applications',accessToken,{method:'POST',body:JSON.stringify(payload)});setApplicationStatus(result.application);notify('Doctor application submitted for Manager review.');form.reset();}catch(error){notify('Application failed: '+error.message);}finally{setBookingBusy(false);}}}><label>Full name<input name="fullName" required/></label><label>Specialty<input name="specialty" required/></label><label>Qualification<input name="qualification" required/></label><label>Medical registration number<input name="registrationNumber" required/></label><label>Experience (years)<input name="experienceYears" type="number" min="0" max="80" defaultValue="0" required/></label><label>Consultation fee (₹)<input name="fee" type="number" min="0" defaultValue="0"/></label><label>City<input name="city" required/></label><label>District<input name="district" required/></label><label>State<input name="state" required/></label><label>Clinic name<input name="clinicName"/></label><label>Clinic address<input name="clinicAddress"/></label><label>Professional profile<textarea name="bio" rows="3"/></label><label>Medical registration certificate (required, PDF/JPG/PNG/WEBP, max 6 MB)<input name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required/></label><button className="primary-btn" disabled={bookingBusy}>{bookingBusy?'Submitting…':'Submit for Manager approval'}</button></form>}{applicationStatus&&<div className="review-row"><div className="review-info"><b>Application submitted</b><small>{applicationStatus.status} · {applicationStatus.created_at ? new Date(applicationStatus.created_at).toLocaleString() : 'Awaiting review'}</small></div><span className="status-chip pending">{applicationStatus.status}</span></div>}</section>}
     {showApprovals && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>Verification queue</h2><p>Review doctor registration applications for your assigned region and record an approval decision.</p></div><ShieldCheck/></div>
-      {accessToken ? (liveApplications.length ? liveApplications.map(app=><div className="review-row" key={app.id}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{app.full_name}</b><small>{app.specialty} · {app.qualification} · {app.district}, {app.state} · Reg. {app.registration_number}</small></div><span className="status-chip pending">Pending</span><div className="table-actions"><button onClick={()=>reviewApplication(app.id,'APPROVED')} title="Approve"><Check/></button><button onClick={()=>reviewApplication(app.id,'REJECTED')} title="Reject"><XCircle/></button></div></div>) : <p className="empty-state">No pending applications in your assigned region.</p>) : Object.entries(approval).map(([name,status])=><div className="review-row" key={name}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{name}</b><small>Sample application · preview only</small></div><span className={'status-chip '+status.toLowerCase()}>{status}</span></div>)}
+      {accessToken ? (liveApplications.length ? liveApplications.map(app=><div className="review-row" key={app.id}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{app.full_name}</b><small>{app.specialty} · {app.qualification} · {app.district}, {app.state} · Reg. {app.registration_number}</small><small>Experience: {app.experience_years} years · Submitted {new Date(app.created_at).toLocaleDateString()}</small></div><span className="status-chip pending">Pending</span><div className="table-actions"><button onClick={async()=>{try{const file=app.document_paths?.[0];if(!file){notify('Registration document is missing.');return;}const signed=await apiRequest('/files/signed-url',accessToken,{method:'POST',body:JSON.stringify({storagePath:file})});window.open(signed.signedUrl,'_blank','noopener,noreferrer');}catch(error){notify('Could not open registration document: '+error.message);}}} title="View registration document"><FileText/></button><button onClick={()=>reviewApplication(app.id,'APPROVED')} title="Approve"><Check/></button><button onClick={()=>reviewApplication(app.id,'REJECTED')} title="Reject"><XCircle/></button></div></div>) : <p className="empty-state">No pending applications in your assigned region.</p>) : <p className="field-hint">Sign in with your Manager account to review real applications.</p>}
     </section>}
 
     {showRegionalOps && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PAN-INDIA OPERATIONS</span><h2>{page}</h2><p>{page==='Regional operations'?'Monitor your assigned territory and its service performance.':page==='District network'?'Review district coverage and underserved locations.':page==='Staff management'?'Assign support staff to districts and regional duties.':'Track support cases and escalate issues to the right team.'}</p></div><MapPin/></div>
