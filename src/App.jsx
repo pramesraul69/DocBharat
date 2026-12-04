@@ -134,7 +134,7 @@ function App() {
   </div>
 </div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome doctors={liveDoctorProfiles} onPortal={(role) => { const doctorApply=role==='Doctor'; setLoginRole(doctorApply?'Doctor applicant':role); setPostLoginPage(doctorApply?'Apply as Doctor':'Overview'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <><PublicHome doctors={liveDoctorProfiles} onPortal={(role) => { const doctorApply=role==='Doctor'; setLoginRole(doctorApply?'Doctor applicant':role); setPostLoginPage(doctorApply?'Apply as Doctor':'Overview'); setShowLogin(true); }} /><button type="button" onClick={()=>{setDemoMode(true);setAccessToken('');setCurrentUser(null);setPortal('Patient');setPage('Overview');setNotice('Demo preview is active. All portal screens are view-only.');}} style={{position:'fixed',right:22,bottom:22,zIndex:9999,minHeight:50,padding:'0 20px',border:'1px solid #b9d9d2',borderRadius:14,background:'#087f70',color:'#fff',fontWeight:800,boxShadow:'0 8px 28px rgba(8,80,70,.25)',cursor:'pointer'}}>Explore all portals · Demo preview</button></> ;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
