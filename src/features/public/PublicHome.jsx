@@ -26,8 +26,8 @@ export default function PublicHome({ doctors = [], onPortal }) {
   const [selected, setSelected] = useState(null);
   const [bookingDoctor, setBookingDoctor] = useState(null);
   const [visitType, setVisitType] = useState('Chamber visit');
-  const [date, setDate] = useState('2026-12-08');
-  const [time, setTime] = useState('10:30 AM');
+  const [date, setDate] = useState(new Date().toLocaleDateString('en-CA'));
+  const [time, setTime] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -45,7 +45,7 @@ export default function PublicHome({ doctors = [], onPortal }) {
   const submitBooking = (e) => {
     e.preventDefault();
     setBookingDoctor(null);
-    setConfirmation('Your demo request has been prepared. No real appointment was created.');
+    setConfirmation('Please sign in and book from a verified doctor profile.');
   };
 
   return <div className="public-site">
@@ -71,7 +71,7 @@ export default function PublicHome({ doctors = [], onPortal }) {
             <div className="public-search-card">
               <div className="public-search-field"><Search/><div><label>Find a doctor</label><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&scrollToDoctors()} placeholder="Doctor name or speciality"/></div></div>
               <div className="public-search-divider"/>
-              <div className="public-search-field location"><MapPin/><div><label>Location</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="City or area (demo search)"/></div></div>
+              <div className="public-search-field location"><MapPin/><div><label>Location</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="City, district or area"/></div></div>
               <button onClick={scrollToDoctors}>Search doctors <ArrowRight/></button>
             </div>
             <div className="public-trust-line"><span><ShieldCheck/> Privacy-minded care</span><span><CalendarDays/> Simple booking</span><span><Video/> Online or in person</span></div>
@@ -97,10 +97,10 @@ export default function PublicHome({ doctors = [], onPortal }) {
       </section>
 
       <section className="public-section public-doctors" id="find-doctors">
-        <div className="public-section-heading doctors-heading"><div><span className="public-eyebrow">MEET YOUR DOCTOR</span><h2>Find care you can feel<br/>confident about.</h2><p>Browse sample doctor profiles and explore the booking experience.</p></div><div className="doctor-filters"><button className={mode==='All doctors'?'active':''} onClick={()=>setMode('All doctors')}>All doctors</button><button className={mode==='Online consultation'?'active':''} onClick={()=>setMode('Online consultation')}><Video/> Online</button></div></div>
-        <div className="doctor-search-toolbar" id="doctor-search-results"><div className="doctor-search-input"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by doctor, speciality or clinic"/></div><select value={specialty} onChange={e=>setSpecialty(e.target.value)}><option value="All">All specialities</option>{specialties.map(([s])=><option key={s} value={s}>{s}</option>)}</select><span>{filtered.length} sample profiles</span></div>
+        <div className="public-section-heading doctors-heading"><div><span className="public-eyebrow">MEET YOUR DOCTOR</span><h2>Find care you can feel<br/>confident about.</h2><p>Verified DocBharat doctors will appear here after their registration is approved.</p></div><div className="doctor-filters"><button className={mode==='All doctors'?'active':''} onClick={()=>setMode('All doctors')}>All doctors</button><button className={mode==='Online consultation'?'active':''} onClick={()=>setMode('Online consultation')}><Video/> Online</button></div></div>
+        <div className="doctor-search-toolbar" id="doctor-search-results"><div className="doctor-search-input"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search by doctor, speciality or clinic"/></div><select value={specialty} onChange={e=>setSpecialty(e.target.value)}><option value="All">All specialities</option>{specialties.map(([s])=><option key={s} value={s}>{s}</option>)}</select><span>{filtered.length} verified doctors</span></div>
         <div className="public-doctor-grid">{(showAll?filtered:filtered.slice(0,4)).map((d,i)=><article className="public-doctor-card" key={d.name}><div className="public-doctor-top"><div className={'public-doc-avatar '+(d.color||'mint')}>{d.initials||'DR'}</div><span className="sample-profile-label">DEMO PROFILE</span></div><h3>{d.name}</h3><p className="public-doc-specialty">{d.specialty}</p><div className="public-doc-rating"><Star/><b>{d.rating||'—'}</b><span>Sample rating</span></div><div className="public-doc-detail"><span><BriefcaseIcon/> {d.exp||'Experience not listed'}</span><span><MapPin/> {d.hospital}</span></div><div className="public-doc-footer"><div><small>Consultation fee</small><b>{d.fee}</b></div><button className="profile-view-btn" onClick={()=>setSelected(d)}>View profile</button><button className="profile-book-btn" onClick={()=>{setBookingDoctor(d);setVisitType(mode==='Online consultation'?'Video consultation':'Chamber visit')}}>Book</button></div></article>)}</div>
-        {filtered.length===0&&<div className="public-empty-results"><Search/><b>No matching sample profiles</b><span>Try another doctor name or specialty.</span></div>}
+        {filtered.length===0&&<div className="public-empty-results"><Search/><b>No verified doctors available yet</b><span>Doctor profiles will appear after registration documents are reviewed and approved by the assigned Manager. You can still register as a doctor.</span><button className="profile-view-btn" onClick={()=>onPortal('Patient')}>Open DocBharat account <ArrowRight size={14}/></button></div>}
         {filtered.length>4&&<div className="public-view-all"><button onClick={()=>setShowAll(v=>!v)}>{showAll?'Show fewer doctors':'View all doctors'} <ArrowRight/></button></div>}
       </section>
 
