@@ -11,20 +11,6 @@ import {
 
 function App() {
   const [language, setLanguage] = useState('EN');
-  const [portal, setPortal] = useState('Patient');
-  const [page, setPage] = useState('Home');
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState('');
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [notice, setNotice] = useState('');
-  const [selectedDoctor, setSelectedDoctor] = useState(null);
-  const [showBooking, setShowBooking] = useState(false);
-  const [booked, setBooked] = useState(false);
-  const isBn = language === 'বাংলা';
-  const filtered = useMemo(() => doctors.filter(d => `${d.name} ${d.specialty} ${d.hospital}`.toLowerCase().includes(search.toLowerCase())), [search]);
-
-  const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
-  const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
   const [session, setSession] = useState(() => {
     try {
       const saved = sessionStorage.getItem('docbharat_session');
@@ -41,6 +27,26 @@ function App() {
   const roleCodes = { Patient: 'PATIENT', Doctor: 'DOCTOR', Manager: 'MANAGER', Staff: 'STAFF', 'Owner Admin': 'OWNER' };
   const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
   const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [showBooking, setShowBooking] = useState(false);
+  const [booked, setBooked] = useState(false);
+  const isBn = language === 'বাংলা';
+  const filtered = useMemo(() => doctors.filter(d => `${d.name} ${d.specialty} ${d.hospital}`.toLowerCase().includes(search.toLowerCase())), [search]);
+
+  const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
+  const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
+  const [showLogin, setShowLogin] = useState(false);
+  const [loginRole, setLoginRole] = useState('Patient');
+  const [loginContact, setLoginContact] = useState('');
+  const [otp, setOtp] = useState('');
+  const [challengeId, setChallengeId] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const apiBase = 'https://docbharat-api-production.up.railway.app';
   const [showLogin, setShowLogin] = useState(false);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
@@ -133,7 +139,7 @@ function App() {
       <label htmlFor="docbharat-whatsapp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>WhatsApp মোবাইল নম্বর</label>
       <input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="+91 98765 43210" disabled={otpSent} style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:15,marginBottom:14}}/>
       {otpSent&&<><label htmlFor="docbharat-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>৬ সংখ্যার OTP</label><input id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="••••••" style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:20,letterSpacing:8,marginBottom:14}}/></>}
-      {!otpSent?<button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy?.7:1}}>{otpBusy?'OTP পাঠানো হচ্ছে…':'WhatsApp OTP পাঠান'}</button>:<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}><button type="button" disabled={otpBusy} onClick={verifyOtp} style={{height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:'pointer'}}>{otpBusy?'যাচাই হচ্ছে…':'OTP যাচাই ও Login'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{height:48,border:'1px solid #dce8e8',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer'}}>আবার OTP নিন</button></div>}
+      {!otpSent?<button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy ? 0.7 : 1}}>{otpBusy?'OTP পাঠানো হচ্ছে…':'WhatsApp OTP পাঠান'}</button>:<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}><button type="button" disabled={otpBusy} onClick={verifyOtp} style={{height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:'pointer'}}>{otpBusy?'যাচাই হচ্ছে…':'OTP যাচাই ও Login'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{height:48,border:'1px solid #dce8e8',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer'}}>আবার OTP নিন</button></div>}
       {notice&&<p role="status" aria-live="polite" style={{color:'#a34f20',fontSize:13,marginBottom:0,marginTop:14}}>{notice}</p>}
       <button type="button" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
