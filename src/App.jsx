@@ -27,6 +27,7 @@ function App() {
   const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
   const [showLogin, setShowLogin] = useState(false);
+  const [postLoginPage, setPostLoginPage] = useState('Overview');
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
   const [loginName, setLoginName] = useState('');
@@ -96,7 +97,7 @@ function App() {
       setCurrentUser(data.user);
       const roleMap = { PATIENT:'Patient', DOCTOR:'Doctor', STAFF:'Staff', MANAGER:'Manager', OWNER:'Owner Admin' };
       setPortal(roleMap[data.user.role] || 'Patient');
-      setPage('Overview'); setOtpVerified(true); setShowLogin(false); setNotice('Secure sign-in successful.');
+      setPage(postLoginPage); setOtpVerified(true); setShowLogin(false); setNotice('Secure sign-in successful.'); setPostLoginPage('Overview');
     } catch (e) { setNotice(e.message === 'incorrect_code' ? 'OTP is incorrect. Please check and try again.' : e.message === 'code_expired_or_invalid' ? 'OTP expired. Request a new code.' : e.message === 'role_mismatch' ? 'This contact belongs to a different DocBharat role. Choose the correct portal.' : e.message === 'account_not_provisioned' ? 'This portal account has not been created by DocBharat Admin yet. Contact your administrator.' : 'OTP verification failed. Please try again.'); }
     finally { setOtpBusy(false); }
   };
@@ -131,7 +132,7 @@ function App() {
   </div>
 </div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome doctors={liveDoctorProfiles} onPortal={(role) => { setLoginRole(role); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome doctors={liveDoctorProfiles} onPortal={(role) => { const doctorApply=role==='Doctor'; setLoginRole(doctorApply?'Patient':role); setPostLoginPage(doctorApply?'Doctor registration':'Overview'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
