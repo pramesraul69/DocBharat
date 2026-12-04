@@ -11,8 +11,22 @@ import {
 
 function App() {
   const [language, setLanguage] = useState('EN');
-  const [portal, setPortal] = useState('Patient');
-  const [page, setPage] = useState('Home');
+  const [session, setSession] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('docbharat_session');
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (!parsed.accessToken || !parsed.expiresAt || new Date(parsed.expiresAt).getTime() <= Date.now()) {
+        sessionStorage.removeItem('docbharat_session');
+        return null;
+      }
+      return parsed;
+    } catch { return null; }
+  });
+  const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Manager', STAFF: 'Staff', OWNER: 'Owner Admin' };
+  const roleCodes = { Patient: 'PATIENT', Doctor: 'DOCTOR', Manager: 'MANAGER', Staff: 'STAFF', 'Owner Admin': 'OWNER' };
+  const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
+  const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -28,55 +42,98 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [loginRole, setLoginRole] = useState('Patient');
   const [loginContact, setLoginContact] = useState('');
-  const [loginMethod] = useState('Email');
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
   const apiBase = 'https://docbharat-api-production.up.railway.app';
+
   const requestOtp = async () => {
-    setNotice(''); setOtpVerified(false); setOtp(''); setChallengeId('');
-    let contact = loginContact.trim();
-    if (loginMethod === 'SMS') { contact = contact.replace(/[\s()-]/g, ''); if (/^[6-9]\d{9}$/.test(contact)) contact = '+91' + contact; }
-    if (!contact) { setNotice('Please enter your ' + (loginMethod === 'SMS' ? 'mobile number.' : 'email address.')); return; }
+    setNotice(''); setOtp(''); setChallengeId(''); setOtpSent(false);
+    let contact = loginContact.replace(/[\s()-]/g, '');
+    if (/^[6-9]\d{9}$/.test(contact)) contact = '+91' + contact;
+    if (!/^\+91[6-9]\d{9}$/.test(contact)) {
+      setNotice('সঠিক ১০ সংখ্যার ভারতীয় WhatsApp নম্বর দিন। উদাহরণ: +91 98765 43210');
+      return;
+    }
     setOtpBusy(true);
     try {
-      const res = await fetch(apiBase + '/auth/otp/request', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({channel:loginMethod, contact}) });
+      const res = await fetch(apiBase + '/auth/otp/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contact })
+      });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'OTP could not be sent.');
-      setLoginContact(contact); setChallengeId(data.challengeId); setNotice('Email OTP sent. Please check your inbox and spam folder.');
-    } catch (e) { setNotice(e.message === 'sms_provider_not_configured' ? 'SMS service settings are incomplete. Please contact support.' : e.message === 'email_provider_not_configured' ? 'Email OTP service is not configured yet. Please contact support.' : e.message === 'please_wait_before_resending' ? 'Please wait 60 seconds before requesting another OTP.' : e.message === 'sms_delivery_failed' ? '2Factor could not send the SMS. Check API access, DLT template and account credits.' : 'Email OTP error: ' + String(e?.message || 'Unknown error').slice(0, 180)); }
-    finally { setOtpBusy(false); }
-  };
-  const verifyOtp = async () => {
-    if (!challengeId || !/^[0-9]{6}$/.test(otp)) { setNotice('Enter the 6-digit OTP.'); return; }
-    setOtpBusy(true); setNotice('');
-    try {
-      const res = await fetch(apiBase + '/auth/otp/verify', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({challengeId, otp}) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Verification failed.');
-      setOtpVerified(true); setNotice('OTP verified successfully. Secure account sign-in is not activated yet.');
-    } catch (e) { setNotice(e.message === 'incorrect_code' ? 'OTP is incorrect. Please check and try again.' : e.message === 'code_expired_or_invalid' ? 'OTP expired. Request a new code.' : 'OTP verification failed. Please try again.'); }
-    finally { setOtpBusy(false); }
+      if (!res.ok) throw new Error(data.error || 'whatsapp_delivery_failed');
+      setLoginContact(contact);
+      setChallengeId(data.challengeId);
+      setOtpSent(true);
+      setNotice('WhatsApp-এ ৬ সংখ্যার OTP পাঠানো হয়েছে।');
+    } catch (e) {
+      const messages = {
+        whatsapp_provider_not_configured: 'WhatsApp সংযোগের Access Token এখনও সেট করা হয়নি।',
+        whatsapp_delivery_failed: 'WhatsApp OTP পাঠানো যায়নি। Meta token, নম্বর ও approved template যাচাই করতে হবে।',
+        please_wait_before_resending: 'নতুন OTP চাওয়ার আগে ৬০ সেকেন্ড অপেক্ষা করুন।',
+        invalid_contact: 'সঠিক WhatsApp নম্বর দিন।'
+      };
+      setNotice(messages[e.message] || 'OTP পাঠানো যায়নি। আবার চেষ্টা করুন।');
+    } finally { setOtpBusy(false); }
   };
 
-  if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">HEALTHCARE, MADE MORE HUMAN</div><h1>Good care starts with the right connection.</h1><p className="auth-lead">Find trusted doctors, plan chamber visits and connect online — all from one simple healthcare workspace.</p><div className="auth-benefits"><div><span><Stethoscope size={18}/></span><p><b>Find the right specialist</b><small>Explore doctors by specialty and clinic.</small></p></div><div><span><CalendarDays size={18}/></span><p><b>Choose how you get care</b><small>In-person chamber visits or online consultations.</small></p></div><div><span><ShieldCheck size={18}/></span><p><b>Care with privacy in mind</b><small>Secure account features are being prepared.</small></p></div></div><div className="auth-footnote">Built for patients, doctors and care teams across India.</div></section>
+  const verifyOtp = async () => {
+    if (!challengeId || !/^[0-9]{6}$/.test(otp)) {
+      setNotice('WhatsApp-এ পাওয়া ৬ সংখ্যার OTP লিখুন।');
+      return;
+    }
+    setOtpBusy(true); setNotice('');
+    try {
+      const res = await fetch(apiBase + '/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId, otp, role: roleCodes[loginRole] })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'verification_failed');
+      if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
+      const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: data.user };
+      sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
+      setSession(nextSession);
+      const actualPortal = roleLabels[data.user.role] || loginRole;
+      setPortal(actualPortal);
+      setPage('Overview');
+      setShowLogin(false);
+      setNotice('WhatsApp OTP যাচাই হয়েছে। নিরাপদে লগইন সম্পন্ন হয়েছে।');
+    } catch (e) {
+      const messages = {
+        incorrect_code: 'OTP ভুল হয়েছে। আবার যাচাই করুন।',
+        code_expired_or_invalid: 'OTP-এর মেয়াদ শেষ। নতুন OTP নিন।',
+        too_many_attempts: 'অনেকবার ভুল চেষ্টা হয়েছে। নতুন OTP নিন।',
+        account_not_found: 'এই নম্বরে এই Portal-এর অনুমোদিত অ্যাকাউন্ট নেই।',
+        wrong_portal: 'এই নম্বরটি অন্য Portal-এ নিবন্ধিত। সঠিক Portal নির্বাচন করুন।'
+      };
+      setNotice(messages[e.message] || 'OTP যাচাই করা যায়নি। আবার চেষ্টা করুন।');
+    } finally { setOtpBusy(false); }
+  };
+
+  if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">SECURE WHATSAPP SIGN-IN</div><h1>Good care starts with a secure connection.</h1><p className="auth-lead">আপনার WhatsApp নম্বরে OTP নিয়ে DocBharat অ্যাকাউন্টে নিরাপদে প্রবেশ করুন।</p><div className="auth-benefits"><div><span><Stethoscope size={18}/></span><p><b>Verified healthcare accounts</b><small>অনুমোদিত Doctor ও Team অ্যাকাউন্টে আলাদা প্রবেশাধিকার।</small></p></div><div><span><CalendarDays size={18}/></span><p><b>One-time verification</b><small>OTP ৫ মিনিটে শেষ হবে এবং একবারই ব্যবহার করা যাবে।</small></p></div><div><span><ShieldCheck size={18}/></span><p><b>Privacy first</b><small>আপনার OTP কাউকে জানাবেন না।</small></p></div></div><div className="auth-footnote">Built for patients, doctors and care teams across India.</div></section>
     <div className="auth-card">
       <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:28}}>
         <div style={{width:48,height:48,borderRadius:15,background:'#e2f6f0',color:'#119b79',display:'grid',placeItems:'center'}}><HeartPulse size={27}/></div>
         <div><div style={{fontSize:25,fontWeight:800,color:'#163b4a'}}>DocBharat</div><div style={{fontSize:10,letterSpacing:2,color:'#6c8b91',fontWeight:700}}>CARE CONNECTED</div></div>
       </div>
-      <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WELCOME TO DOCBHARAT</div>
-      <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>Choose your workspace</h1>
-      <p style={{color:'#71858d',fontSize:14,margin:'0 0 24px'}}>Choose the workspace you want to preview. Secure sign-in will be enabled after setup is complete.</p>
-      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Select portal</label>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:20}}>
-        {Object.keys(portalInfo).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
+      <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WHATSAPP OTP LOGIN</div>
+      <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>আপনার অ্যাকাউন্টে প্রবেশ করুন</h1>
+      <p style={{color:'#71858d',fontSize:14,margin:'0 0 22px'}}>শুধু WhatsApp OTP। Email বা SMS OTP ব্যবহার করা হবে না।</p>
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>আপনার Portal নির্বাচন করুন</label>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:18}}>
+        {Object.keys(roleCodes).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
       </div>
-      <div className="auth-status"><ShieldCheck size={18}/><div><b>Secure sign-in is being prepared</b><small>Email OTP delivery is not available for all users yet. You can safely explore the preview workspace without entering real patient information.</small></div></div>
-      <button type="button" onClick={()=>{setPortal(loginRole);setPage('Overview');setShowLogin(false);}} style={{width:'100%',height:48,border:'1px solid #d9e5e7',borderRadius:11,background:'#fff',color:'#315b66',fontSize:14,fontWeight:700,cursor:'pointer',marginTop:10}}>Enter preview workspace</button>
-      {notice&&<p role="status" style={{color:'#b15b27',fontSize:13,marginBottom:0}}>{notice}</p>}
-      <button type="button" onClick={()=>{setShowLogin(false);setPage('Home')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
+      <label htmlFor="docbharat-whatsapp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>WhatsApp মোবাইল নম্বর</label>
+      <input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="+91 98765 43210" disabled={otpSent} style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:15,marginBottom:14}}/>
+      {otpSent&&<><label htmlFor="docbharat-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>৬ সংখ্যার OTP</label><input id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••" style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:20,letterSpacing:8,marginBottom:14}}/></>}
+      {!otpSent?<button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy ? 0.7 : 1}}>{otpBusy?'OTP পাঠানো হচ্ছে…':'WhatsApp OTP পাঠান'}</button>:<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}><button type="button" disabled={otpBusy} onClick={verifyOtp} style={{height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:'pointer'}}>{otpBusy?'যাচাই হচ্ছে…':'OTP যাচাই ও Login'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{height:48,border:'1px solid #dce8e8',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer'}}>আবার OTP নিন</button></div>}
+      {notice&&<p role="status" aria-live="polite" style={{color:'#a34f20',fontSize:13,marginBottom:0,marginTop:14}}>{notice}</p>}
+      <button type="button" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
     </div>
   </div>
@@ -99,10 +156,10 @@ function App() {
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
         <span>{item}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
       </button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={()=>action('Demo sign-out is not connected yet.')}><LogOut/><span>Sign out</span></button></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setNotice('আপনি নিরাপদে Sign out করেছেন।')}}><LogOut/><span>Sign out</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{portal==='Owner Admin'?'Platform Owner':portal==='Patient'?'Priya Sharma':portal==='Doctor'?'Doctor Account':portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
       <div className="content">
         <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, আপনার স্বাস্থ্যসেবায়':'Good day, '+(portal==='Patient'?'Priya':portal==='Owner Admin'?'there':portal)) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
