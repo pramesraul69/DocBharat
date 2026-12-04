@@ -71,12 +71,14 @@ function App() {
       setNotice('WhatsApp-এ ৬ সংখ্যার OTP পাঠানো হয়েছে।');
     } catch (e) {
       const messages = {
-        whatsapp_provider_not_configured: 'WhatsApp সংযোগের Access Token এখনও সেট করা হয়নি।',
-        whatsapp_delivery_failed: 'WhatsApp OTP পাঠানো যায়নি। Meta token, নম্বর ও approved template যাচাই করতে হবে।',
+        whatsapp_provider_not_configured: 'WhatsApp Access Token বা Phone Number ID সার্ভারে পাওয়া যাচ্ছে না।',
+        otp_service_not_configured: 'OTP নিরাপত্তা সেটিং (OTP_HASH_SECRET) সার্ভারে নেই।',
+        database_error: 'OTP রেকর্ড ডেটাবেসে সংরক্ষণ করা যায়নি। Supabase সংযোগ বা টেবিলের অনুমতি পরীক্ষা করতে হবে।',
+        whatsapp_delivery_failed: 'WhatsApp থেকে OTP পাঠানো প্রত্যাখ্যান হয়েছে। Meta template, token permission ও নম্বর পরীক্ষা করতে হবে।',
         please_wait_before_resending: 'নতুন OTP চাওয়ার আগে ৬০ সেকেন্ড অপেক্ষা করুন।',
         invalid_contact: 'সঠিক WhatsApp নম্বর দিন।'
       };
-      setNotice(messages[e.message] || (e.providerCode ? `Meta WhatsApp error ${e.providerCode}${e.providerSubcode ? `/${e.providerSubcode}` : ''}। নম্বর, approved template ও token permission যাচাই করতে হবে।` : 'OTP পাঠানো যায়নি। আবার চেষ্টা করুন।'));
+      setNotice(messages[e.message] || (e.providerCode ? `Meta WhatsApp error ${e.providerCode}${e.providerSubcode ? `/${e.providerSubcode}` : ''}। নম্বর, approved template ও token permission যাচাই করতে হবে।` : `সমস্যার কোড: ${e.message || 'unknown_error'}। এই কোডটি দেখে সার্ভারের নির্দিষ্ট ত্রুটি ঠিক করা যাবে।`));
     } finally { setOtpBusy(false); }
   };
 
