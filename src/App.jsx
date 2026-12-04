@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
+import { translate as t } from './i18n.js';
 import {
   Activity, ArrowRight, Bell, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, CreditCard, FileHeart, HeartPulse, Languages, LayoutDashboard,
@@ -10,7 +11,8 @@ import {
 } from 'lucide-react';
 
 function App() {
-  const [language, setLanguage] = useState('EN');
+  const [language, setLanguage] = useState(() => { try { return localStorage.getItem('docbharat_language') || 'English'; } catch { return 'English'; } });
+  const changeLanguage = (value) => { setLanguage(value); try { localStorage.setItem('docbharat_language', value); } catch {} document.documentElement.lang = value === 'বাংলা' ? 'bn' : value === 'हिन्दी' ? 'hi' : 'en'; };
   const [session, setSession] = useState(() => {
     try {
       const saved = sessionStorage.getItem('docbharat_session');
@@ -140,31 +142,31 @@ function App() {
     </div>
   </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome doctors={[]} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
       <div className="brand"><div className="brand-mark"><HeartPulse size={23}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div><button className="close-mobile" onClick={()=>setMobileOpen(false)}><X/></button></div>
-      <div className="portal-label">WORKSPACE</div>
-      <div className="portal-switch"><span className="avatar-small">{portal[0]}</span><span className="portal-current">{portal} Portal</span><ShieldCheck size={15}/></div>
-      <div className="portal-label nav-label">MENU</div>
+      <div className="portal-label">{t('Workspace',language).toUpperCase()}</div>
+      <div className="portal-switch"><span className="avatar-small">{portal[0]}</span><span className="portal-current">{t(portal,language)} Portal</span><ShieldCheck size={15}/></div>
+      <div className="portal-label nav-label">{t('MENU',language)}</div>
       <nav>{portalInfo[portal].items.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item);setMobileOpen(false);setNotice('')}}>
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
-        <span>{item}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
+        <span>{t(item,language)}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
       </button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setNotice('আপনি নিরাপদে Sign out করেছেন।')}}><LogOut/><span>Sign out</span></button></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>{t('Your care matters',language)}</b><p>{t('Keep your health information private and in your control.',language)}</p></div><button className="nav-item" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setNotice('আপনি নিরাপদে Sign out করেছেন।')}}><LogOut/><span>{t('Sign out',language)}</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">{t('Workspace',language)} <span>/</span> <b>{t(page,language)}</b></div><div className="top-actions"><label className="language-picker"><Languages size={17}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}><option value="English">English</option><option value="বাংলা">বাংলা</option><option value="हिन्दी">हिन्दी</option></select></label><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{t(portal,language)} portal</small></div><ChevronDown size={15}/></div></div></header>
       <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, '+(session?.user?.name||'আপনার স্বাস্থ্যসেবায়'):'Good day, '+(session?.user?.name||portal)) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
+        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, '+(session?.user?.name||'আপনার স্বাস্থ্যসেবায়'):language==='हिन्दी'?'नमस्कार, '+(session?.user?.name||t(portal,language)):'Good day, '+(session?.user?.name||portal)) : t(page,language)}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
         {page==='Find a doctor'?<>
           <section className="hero"><div className="hero-copy"><span className="hero-tag"><HeartPulse size={14}/> HEALTHCARE, MADE EASIER</span><h2>Better health starts<br/>with the right doctor.</h2><p>Find trusted specialists, book appointments and get care from wherever you are.</p><div className="searchbar"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setSearch(query)} placeholder="Search doctor, speciality or clinic"/><button onClick={()=>setSearch(query)}>Search</button></div><div className="hero-points"><span><CheckCircle2/> Verified doctors</span><span><CheckCircle2/> Easy appointments</span><span><CheckCircle2/> Online consultations</span></div></div><div className="hero-art"><div className="art-circle"><div className="doctor-illustration"><Stethoscope size={62}/><span>+</span></div></div><div className="float-card top"><ShieldCheck/><div><b>Verified care</b><small>Trusted professionals</small></div></div><div className="float-card bottom"><Video/><div><b>Online consultation</b><small>Care from home</small></div></div></div></section>
           <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Upcoming appointments" value="2" note="Next: Tomorrow, 10:30 AM"/><Stat icon={<FileHeart/>} label="Medical records" value="8" note="Your health history"/><Stat icon={<HeartPulse/>} label="Health profile" value="Complete" note="Profile is up to date"/></section>
           <section className="section-head"><div><h2>Find your specialist</h2><p>Connect with experienced and verified doctors</p></div><button className="text-btn" onClick={()=>{setPage('Find a doctor');setSearch('')}}>View all doctors <ArrowRight size={16}/></button></section>
           <div className="doctor-grid">{filtered.map(d=><DoctorCard key={d.name} doctor={d} onBook={()=>{setSelectedDoctor(d);setShowBooking(true);setBooked(false)}}/>)}</div>
-        </>:<RoleDashboard portal={portal} page={page} onAction={action} onNavigate={setPage}/>}
+        </>:<RoleDashboard portal={portal} page={page} language={language} onAction={action} onNavigate={setPage}/>}
         <footer><span>© 2026 DocBharat</span><span><ShieldCheck size={14}/> Your health information deserves privacy</span><span>Help · Privacy · Terms</span></footer>
       </div>
     </main>
