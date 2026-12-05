@@ -9,7 +9,8 @@ const patientModules = [
   ['Find a doctor','Browse approved doctor profiles and available services.',Stethoscope],
   ['My appointments','Your appointment requests, confirmed visits and waiting-list status.',CalendarDays],
   ['Medical records','Your securely stored medical documents and reports.',FileHeart],
-  ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList]
+  ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList],
+  ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope]
 ];
 const doctorModules = [
   ['Appointments','Your real appointment schedule and patient queue.',CalendarDays],
