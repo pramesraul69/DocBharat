@@ -44,6 +44,7 @@ function App() {
   const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
   const [showLogin, setShowLogin] = useState(false);
+  const [authPortal, setAuthPortal] = useState('Patient');
   const [authMode, setAuthMode] = useState('login');
   const [signupName, setSignupName] = useState('');
   const [loginContact, setLoginContact] = useState('');
@@ -112,6 +113,8 @@ function App() {
         return;
       }
       if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
+      const allowed = authPortal === 'Staff' ? ['STAFF','MANAGER','OWNER'] : authPortal === 'Doctor' ? ['DOCTOR'] : ['PATIENT'];
+      if (!allowed.includes(data.user.role)) throw new Error('wrong_portal');
       const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: data.user };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
       setSession(nextSession);
@@ -137,12 +140,12 @@ function App() {
   if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">{t("YOUR HEALTHCARE, ONE CONNECTION AWAY",language)}</div><h1>{t("Trusted care begins with a simpler sign-in.",language)}</h1><p className="auth-lead">{t("Create your DocBharat account or sign in securely using your WhatsApp number.",language)}</p><div className="auth-benefits"><div><span><ShieldCheck size={18}/></span><p><b>{t("Secure WhatsApp verification",language)}</b><small>{t("We will verify your identity by sending an OTP to your number.",language)}</small></p></div><div><span><Stethoscope size={18}/></span><p><b>{t("One account, the right portal",language)}</b><small>{t("Your authorised account will open the Patient, Doctor, or Staff portal.",language)}</small></p></div><div><span><HeartPulse size={18}/></span><p><b>{t("Care that stays connected",language)}</b><small>{t("New accounts start as Patient. You can apply to become a Doctor.",language)}</small></p></div></div><div className="auth-footnote">DocBharat · Healthcare access made simpler</div></section>
     <div className="auth-card"><label className="auth-language language-picker"><Languages size={16}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="auth-card-brand"><div className="auth-card-logo"><HeartPulse size={25}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div>
       <div className="auth-eyebrow">{t("WELCOME TO DOCBHARAT",language)}</div>
-      <h1>{t(authMode === 'login' ? 'Welcome back' : 'Create your account',language)}</h1>
-      <p className="auth-description">{authMode === 'login' ? t('Sign in securely using your WhatsApp number.',language) : t('Enter the details below to create a new Patient account.',language)}</p>
-      <div className="auth-tabs" role="tablist" aria-label="Account access">
+      <h1>{authPortal === 'Staff' ? t('Staff Portal Login',language) : authPortal === 'Doctor' ? t('Doctor Portal Login',language) : t(authMode === 'login' ? 'Welcome back' : 'Create your account',language)}</h1>
+      <p className="auth-description">{authPortal === 'Staff' ? t('Owner, Manager and authorised Staff can sign in here using WhatsApp OTP.',language) : authPortal === 'Doctor' ? t('Sign in with your approved Doctor account using WhatsApp OTP.',language) : authMode === 'login' ? t('Sign in securely using your WhatsApp number.',language) : t('Enter the details below to create a new Patient account.',language)}</p>
+      {authPortal === 'Patient' && <div className="auth-tabs" role="tablist" aria-label="Account access">
         <button type="button" role="tab" aria-selected={authMode === 'login'} className={authMode === 'login' ? 'active' : ''} onClick={()=>{setAuthMode('login');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("Login",language)}</button>
         <button type="button" role="tab" aria-selected={authMode === 'signup'} className={authMode === 'signup' ? 'active' : ''} onClick={()=>{setAuthMode('signup');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("Sign Up",language)}</button>
-      </div>
+      </div>}
       {authMode === 'signup' && <label className="auth-field"><span>{t("Your full name",language)}</span><input type="text" autoComplete="name" value={signupName} onChange={e=>setSignupName(e.target.value)} placeholder={t("Example: Rahul Sharma",language)} disabled={otpSent}/></label>}
       <label className="auth-field"><span>{t("WhatsApp mobile number",language)}</span><div className="auth-phone-input"><span className="auth-country">🇮🇳 +91</span><input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="98765 43210" disabled={otpSent}/></div></label>
       {otpSent && <label className="auth-field"><span>{t("6-digit OTP",language)}</span><input className="auth-otp-input" id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••"/></label>}
@@ -150,7 +153,7 @@ function App() {
       {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? t('Sending OTP…',language) : authMode === 'signup' ? t('Create account with OTP',language) : t('Send WhatsApp OTP',language)} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? t('Verifying…',language) : authMode === 'signup' ? t('Verify & Create Account',language) : t('Verify & Login',language)} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>{t("Resend OTP",language)}</button></div>}
       {notice && <p className="auth-message" role="status" aria-live="polite">{notice}</p>}
       <p className="auth-terms">{t("By continuing, you agree to DocBharat's Terms of Service and Privacy Policy. Never share your OTP.",language)}</p>
-      <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("← Back to DocBharat home",language)}</button>
+      <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setAuthPortal('Patient');setAuthMode('login');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("← Back to DocBharat home",language)}</button>
     </div>
   </div></div>;
 
