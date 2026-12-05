@@ -546,3 +546,14 @@
 .doctor-review-steps small{font:10px/1.5 'DM Sans';color:#87999f}
 .workspace-heading-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#eaf7f4;color:#078b83}
 @media(max-width:700px){.doctor-document-upload{grid-template-columns:1fr}.doctor-review-steps{grid-template-columns:1fr}.doctor-joining-form h3{grid-column:auto}}
+
+
+/* Standalone doctor application portal — request submission only */
+.doctor-application-portal-page{min-height:100vh;padding:24px clamp(16px,4vw,56px) 48px;background:linear-gradient(135deg,#eef9f6 0%,#f7fafb 52%,#eef3fb 100%)}
+.doctor-application-portal-header{max-width:1160px;margin:0 auto 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.doctor-application-portal-header .brand{display:flex;align-items:center;gap:11px;color:#1d3b48}
+.doctor-application-portal-header .brand b{display:block;font:800 20px Manrope}
+.doctor-application-portal-header .brand small{display:block;margin-top:3px;color:#81969c;font:700 8px 'DM Sans';letter-spacing:1.5px}
+.doctor-application-portal-content{max-width:1000px;margin:0 auto}
+.doctor-application-portal-content .doctor-joining-panel{max-width:none;padding:clamp(17px,3vw,30px);box-shadow:0 12px 38px rgba(25,63,76,.06)}
+@media(max-width:600px){.doctor-application-portal-page{padding:12px 12px 28px}.doctor-application-portal-header{align-items:flex-start;flex-direction:column}.doctor-application-portal-header .secondary-btn{width:100%;justify-content:center}}
