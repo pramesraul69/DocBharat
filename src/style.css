@@ -521,3 +521,28 @@
 .directory-empty>b{font:800 14px Manrope;color:#35525d}
 .directory-empty>p{max-width:460px;font:10px/1.7 'DM Sans';color:#899ba1;margin:7px 0 0}
 @media(max-width:700px){.directory-panel{padding:16px}.directory-heading{flex-direction:column}.directory-heading h2{font-size:19px}.directory-results-meta{flex-direction:column}.directory-search{gap:7px;padding-left:10px}.directory-search button{padding:0 12px}}
+
+
+/* Doctor joining request workspace */
+.doctor-joining-panel{max-width:1040px}
+.doctor-joining-notice{display:flex;align-items:flex-start;gap:11px;padding:13px 15px;margin:15px 0 20px;border:1px solid #dceee7;border-radius:11px;background:#f0f8f5;color:#27806e}
+.doctor-joining-notice p{margin:0;font:10px/1.6 'DM Sans';color:#617d78}
+.doctor-joining-notice b{color:#286c60}
+.doctor-joining-form{max-width:none}
+.doctor-joining-form h3{grid-column:1/-1;margin:12px 0 0;padding:15px 0 7px;border-top:1px solid #edf1f2;font:800 13px Manrope;color:#284853}
+.workspace-field{display:grid;gap:7px;color:#58717b;font:700 10px 'DM Sans'}
+.workspace-field input,.workspace-field select{width:100%;height:42px;border:1px solid #e1e9ec;border-radius:9px;padding:0 12px;background:#fff;color:#304c58;font:11px 'DM Sans'}
+.workspace-field input:focus,.workspace-field select:focus{outline:0;border-color:#75bdb2;box-shadow:0 0 0 3px #078b8312}
+.doctor-document-upload{grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.2fr) minmax(120px,.7fr);align-items:center;gap:12px;padding:12px;border:1px solid #e7edef;border-radius:10px;background:#fbfdfd}
+.doctor-document-upload>span{display:grid;gap:4px}
+.doctor-document-upload b{font:700 10px 'DM Sans';color:#35515b}
+.doctor-document-upload small{font:9px 'DM Sans';color:#8b9da2}
+.doctor-document-upload input{min-width:0;font:10px 'DM Sans';color:#607780}
+.doctor-declaration{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;font:10px/1.6 'DM Sans';color:#607780}
+.doctor-declaration input{margin-top:2px;accent-color:#078b83}
+.doctor-review-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.doctor-review-steps>div{display:grid;gap:7px;padding:15px;border:1px solid #e7edef;border-radius:11px;background:#fbfdfd;color:#078b83}
+.doctor-review-steps b{font:800 11px Manrope;color:#35515b}
+.doctor-review-steps small{font:10px/1.5 'DM Sans';color:#87999f}
+.workspace-heading-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#eaf7f4;color:#078b83}
+@media(max-width:700px){.doctor-document-upload{grid-template-columns:1fr}.doctor-review-steps{grid-template-columns:1fr}.doctor-joining-form h3{grid-column:auto}}
