@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
+import DoctorJoining from './features/dashboards/DoctorJoining.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
 import { translate as t, languageOptions } from './i18n.js';
 import {
@@ -29,7 +30,7 @@ function App() {
   const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Staff', STAFF: 'Staff', OWNER: 'Staff' };
   const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
   const staffRole = session?.user?.role || 'STAFF';
-  const navItems = portal === 'Staff' ? (staffRole === 'OWNER' ? ['Overview','Doctor verification','Users & roles','All bookings','Reports & audit logs','Attendance'] : staffRole === 'MANAGER' ? ['Overview','Regional operations','District network','Staff management','Support & issues','Attendance'] : ['Overview','My tasks','Doctor support','Patient support','Attendance']) : portalInfo[portal].items;
+  const navItems = portal === 'Staff' ? (staffRole === 'OWNER' ? ['Overview','Doctor joining requests','Doctor verification','Users & roles','All bookings','Reports & audit logs','Attendance'] : staffRole === 'MANAGER' ? ['Overview','Doctor joining requests','Regional operations','District network','Staff management','Support & issues','Attendance'] : ['Overview','My tasks','Doctor support','Patient support','Attendance']) : portal === 'Patient' ? [...portalInfo[portal].items, 'Join as a Doctor'] : portalInfo[portal].items;
   const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -182,7 +183,7 @@ function App() {
       <div className="content">
         <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page === 'Overview' ? t('Good day, ', language) + (session?.user?.name || t(portal, language)) : t(page, language)}</h1><p>{portalInfo[portal].subtitle}</p></div>{portal !== 'Staff' && <button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':'Appointments');setNotice('')}}><Plus size={17}/>{portal==='Patient'?'Find a doctor':'View appointments'}</button>}</section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
-        {page==='Find a doctor'?<>
+        {page==='Join as a Doctor' || page==='Doctor joining requests' ? <DoctorJoining role={staffRole} language={language}/> : page==='Find a doctor'?<>
           <section className="directory-panel">
             <div className="directory-heading"><div><span className="eyebrow">DOCTOR DIRECTORY</span><h2>Find the right care</h2><p>Search the DocBharat directory for approved doctors.</p></div><span className="directory-secure"><ShieldCheck size={15}/> Verified listings only</span></div>
             <div className="directory-search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setSearch(query)} placeholder="Doctor name, speciality or clinic"/><button onClick={()=>setSearch(query)}>Search</button></div>
