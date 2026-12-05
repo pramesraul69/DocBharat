@@ -46,6 +46,7 @@ function App() {
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
   const [showLogin, setShowLogin] = useState(false);
   const [authPortal, setAuthPortal] = useState('Patient');
+  const [pendingDoctorJoin, setPendingDoctorJoin] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [signupName, setSignupName] = useState('');
   const [loginContact, setLoginContact] = useState('');
@@ -127,7 +128,8 @@ function App() {
       setSession(nextSession);
       const actualPortal = roleLabels[accountRole] || 'Patient';
       setPortal(actualPortal);
-      setPage('Overview');
+      setPage(pendingDoctorJoin && actualPortal === 'Patient' ? 'Doctor application portal' : 'Overview');
+      setPendingDoctorJoin(false);
       setShowLogin(false);
       setNotice(t('WhatsApp OTP verified. You are securely signed in.',language));
     } catch (e) {
@@ -164,7 +166,7 @@ function App() {
     </div>
   </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={(target='Patient') => { setAuthPortal(target); setAuthMode('login'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={(target='Patient', intent=null) => { setPendingDoctorJoin(intent === 'doctor-join'); setAuthPortal('Patient'); setAuthMode('login'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
