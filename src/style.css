@@ -505,3 +505,19 @@
 .portal-empty-state>p{max-width:450px;font:10px/1.7 'DM Sans';color:#899ba1;margin:7px 0 0}
 @media(max-width:1050px){.portal-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.dashboard-intro{align-items:flex-start;flex-direction:column;padding:19px;margin-bottom:21px}.dashboard-account-chip{align-self:flex-start}.portal-module-grid{grid-template-columns:1fr}.portal-module-card{min-height:165px}.portal-section-heading h2{font-size:17px}.portal-empty-panel{padding:16px}}
+
+/* Verified doctor directory states */
+.directory-panel{background:#fff;border:1px solid #e6edef;border-radius:17px;padding:24px;box-shadow:0 5px 22px rgba(25,63,76,.035)}
+.directory-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.directory-heading h2{font:800 22px Manrope;color:#1d3b48;margin:7px 0 5px;letter-spacing:-.6px}
+.directory-heading p{font:11px/1.6 'DM Sans';color:#82949c;margin:0}
+.directory-secure{display:flex;align-items:center;gap:7px;background:#eff8f5;color:#397b6c;border:1px solid #dceee7;border-radius:20px;padding:8px 11px;font:700 9px 'DM Sans';white-space:nowrap}
+.directory-search{display:flex;align-items:center;gap:10px;min-height:52px;padding:5px 6px 5px 14px;border:1px solid #dce8e9;border-radius:12px;color:#8ca0a6;background:#fbfdfd}
+.directory-search input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#304c58;font:12px 'DM Sans'}
+.directory-search button{height:40px;padding:0 18px;border:0;border-radius:9px;background:#078b83;color:#fff;font:700 11px 'DM Sans';cursor:pointer}
+.directory-results-meta{display:flex;justify-content:space-between;gap:10px;margin:14px 1px 16px;color:#91a1a6;font:10px 'DM Sans'}
+.directory-empty{min-height:235px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:25px;border:1px dashed #dce8e9;border-radius:13px;background:linear-gradient(180deg,#fcfefe,#f8fbfb)}
+.directory-empty>span{width:48px;height:48px;display:grid;place-items:center;background:#eaf7f4;color:#078b83;border-radius:15px;margin-bottom:12px}
+.directory-empty>b{font:800 14px Manrope;color:#35525d}
+.directory-empty>p{max-width:460px;font:10px/1.7 'DM Sans';color:#899ba1;margin:7px 0 0}
+@media(max-width:700px){.directory-panel{padding:16px}.directory-heading{flex-direction:column}.directory-heading h2{font-size:19px}.directory-results-meta{flex-direction:column}.directory-search{gap:7px;padding-left:10px}.directory-search button{padding:0 12px}}
