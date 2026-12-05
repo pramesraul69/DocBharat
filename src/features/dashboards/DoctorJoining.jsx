@@ -1,0 +1,86 @@
+import React, { useState } from 'react';
+import { FileCheck2, ShieldCheck, UploadCloud, AlertCircle, ClipboardCheck } from 'lucide-react';
+import { translate as t } from '../../i18n.js';
+
+const documentFields = [
+  ['medicalRegistration','Medical registration certificate','Required · clear original scan/photo'],
+  ['degreeCertificate','Medical degree certificate','Required · MBBS / MD / MS / equivalent'],
+  ['identityProof','Government identity proof','Required · Aadhaar / PAN / Passport'],
+  ['profilePhoto','Professional profile photo','Required · recent photo']
+];
+const initial = {
+  fullName:'', whatsapp:'', email:'', dateOfBirth:'', gender:'', address:'', state:'', district:'', pin:'',
+  specialty:'', degree:'', college:'', graduationYear:'', council:'', registrationNumber:'',
+  registrationState:'', registrationDate:'', experience:'', languages:'', chamberName:'', chamberAddress:'',
+  consultationFee:''
+};
+const maxBytes = 6 * 1024 * 1024;
+
+export default function DoctorJoining({ role='PATIENT', language='English' }) {
+  const [form,setForm] = useState(initial);
+  const [files,setFiles] = useState({});
+  const [error,setError] = useState('');
+  const [submitted,setSubmitted] = useState(false);
+  const isReviewer = ['OWNER','MANAGER'].includes(String(role).toUpperCase());
+  const update = (key,value) => setForm(old=>({...old,[key]:value}));
+  const upload = (key,file) => {
+    setError('');
+    if (!file) return;
+    if (file.size > maxBytes) { setError('Each document must be 6 MB or smaller.'); return; }
+    if (!['application/pdf','image/jpeg','image/png'].includes(file.type)) { setError('Upload PDF, JPG or PNG files only.'); return; }
+    setFiles(old=>({...old,[key]:file}));
+  };
+  const submit = e => { e.preventDefault(); setError('Doctor application submission is not connected to the secure backend yet. Your documents have not been uploaded or saved.'); };
+  const field = (label,key,type='text',required=false,placeholder='') => <label className="workspace-field"><span>{t(label,language)}{required?' *':''}</span><input type={type} value={form[key]} onChange={e=>update(key,e.target.value)} placeholder={placeholder} required={required}/></label>;
+
+  if (isReviewer) return <section className="workspace-panel doctor-joining-panel">
+    <div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>{t('Doctor joining requests',language)}</h2><p>Review new doctor applications, original credentials and registration details before approval.</p></div><ClipboardCheck/></div>
+    <div className="doctor-review-steps"><div><ShieldCheck/><b>Identity & qualification check</b><small>Match applicant identity with submitted documents.</small></div><div><FileCheck2/><b>Medical registration check</b><small>Verify council, registration number and certificate validity.</small></div><div><ClipboardCheck/><b>Decision & audit trail</b><small>Approve, reject or request correction with a recorded reason.</small></div></div>
+    <div className="portal-empty-state"><span><AlertCircle size={22}/></span><b>No live applications connected yet</b><p>Applications will appear here after the secure doctor-application API and document storage are connected. Approval controls are intentionally unavailable until then.</p></div>
+  </section>;
+
+  return <section className="workspace-panel doctor-joining-panel">
+    <div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>{t('Apply to join DocBharat as a doctor',language)}</h2><p>Complete your professional profile and submit documents for Manager verification.</p></div><StethoscopeIcon/></div>
+    <div className="doctor-joining-notice"><ShieldCheck size={18}/><p><b>Verification required</b><br/>Your profile will not be published in the Doctor Directory until the registration and credentials are reviewed and approved.</p></div>
+    <form className="workspace-form doctor-joining-form" onSubmit={submit}>
+      <h3>Personal information</h3>
+      {field('Full legal name','fullName','text',true,'As shown on your medical documents')}
+      {field('WhatsApp mobile number','whatsapp','tel',true,'+91')}
+      {field('Email (optional)','email','email')}
+      {field('Date of birth','dateOfBirth','date',true)}
+      <label className="workspace-field"><span>Gender *</span><select value={form.gender} onChange={e=>update('gender',e.target.value)} required><option value="">Select</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></label>
+      {field('Residential address','address','text',true)}
+      {field('State','state','text',true)}
+      {field('District / City','district','text',true)}
+      {field('PIN code','pin','text',true)}
+
+      <h3>Medical education & qualification</h3>
+      {field('Primary speciality','specialty','text',true,'e.g. General Medicine')}
+      {field('Highest medical degree','degree','text',true,'e.g. MBBS, MD, MS, DNB')}
+      {field('Medical college / university','college','text',true)}
+      {field('Year of graduation','graduationYear','number',true)}
+      {field('Additional qualifications','languages','text',false,'Additional degree, fellowship or languages')}
+
+      <h3>Medical council registration</h3>
+      {field('Medical council name','council','text',true,'State Medical Council / NMC')}
+      {field('Registration number','registrationNumber','text',true)}
+      {field('Registration state','registrationState','text',true)}
+      {field('Registration date','registrationDate','date',true)}
+      {field('Clinical experience (years)','experience','number',true)}
+      <h3>Practice details</h3>
+      {field('Clinic / chamber name','chamberName')}
+      {field('Clinic / chamber address','chamberAddress')}
+      {field('Proposed consultation fee (₹)','consultationFee','number')}
+
+      <h3>Required original documents</h3>
+      <p className="field-hint"><UploadCloud/> Upload a clear, complete scan or photo of the original document. PDF, JPG or PNG · maximum 6 MB per file.</p>
+      {documentFields.map(([key,label,hint])=><label className="doctor-document-upload" key={key}><span><b>{label} *</b><small>{hint}</small></span><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>upload(key,e.target.files?.[0])} required/><small>{files[key] ? files[key].name : 'No file selected'}</small></label>)}
+      <label className="doctor-declaration"><input type="checkbox" required/> I confirm that the information and documents are genuine, belong to me, and may be verified with the issuing medical council or institution.</label>
+      {error && <p className="auth-message" role="alert">{error}</p>}
+      <button className="primary-btn" type="submit" disabled={submitted}>Submit for Manager review</button>
+      <p className="field-hint"><AlertCircle/> Secure application submission is not active yet. This form is a preview; files are not uploaded or stored.</p>
+    </form>
+  </section>;
+}
+
+function StethoscopeIcon(){ return <span className="workspace-heading-icon"><ShieldCheck/></span>; }
