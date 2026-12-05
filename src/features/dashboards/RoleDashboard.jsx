@@ -26,6 +26,29 @@ const modules = {
   ]
 };
 
+const staffRoleModules = {
+  OWNER: [
+    ['Doctor verification','Review real doctor applications',ShieldCheck],
+    ['Users & roles','Manage authorised staff accounts',Users],
+    ['All bookings','View and support real appointments',CalendarDays],
+    ['Attendance','Official staff roster and attendance',ClipboardList],
+    ['Reports & audit logs','Platform activity and security history',FileHeart]
+  ],
+  MANAGER: [
+    ['Regional operations','Manage your assigned region',Users],
+    ['District network','View your authorised district network',Settings],
+    ['Staff management','Manage staff within your permissions',ClipboardList],
+    ['Support & issues','Review and escalate support cases',ShieldCheck],
+    ['Attendance','Official staff roster and attendance',ClipboardList]
+  ],
+  STAFF: [
+    ['My tasks','Tasks assigned to your staff account',ClipboardList],
+    ['Doctor support','Help doctors with service requests',Stethoscope],
+    ['Patient support','Help patients with service requests',Users],
+    ['Attendance','Official staff roster and attendance',ClipboardList]
+  ]
+};
+
 const descriptions = {
   'Find a doctor':'Verified doctor profiles will appear here after their registration is reviewed and approved.',
   'My appointments':'Your appointment history and live booking status will appear here.',
@@ -44,8 +67,7 @@ const descriptions = {
 };
 
 export default function RoleDashboard({ portal='Patient', role='PATIENT', page='Overview', language='English', onNavigate }) {
-  const available = modules[portal] || modules.Patient;
-  const active = available.find(([name]) => name === page);
+  const available = portal === 'Staff' ? (staffRoleModules[role] || staffRoleModules.STAFF) : (modules[portal] || modules.Patient);
   return <div className="role-dashboard">
     {page === 'Overview' ? <>
       <div className="dashboard-intro">
