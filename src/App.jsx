@@ -47,7 +47,7 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [authPortal, setAuthPortal] = useState('Patient');
   const [pendingDoctorJoin, setPendingDoctorJoin] = useState(false);
-  const [authMode, setAuthMode] = useState('login');
+  const [authMode, setAuthMode] = useState('signup');
   const [signupName, setSignupName] = useState('');
   const [loginContact, setLoginContact] = useState('');
   const [otp, setOtp] = useState('');
