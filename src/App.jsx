@@ -30,7 +30,7 @@ function App() {
   const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Staff', STAFF: 'Staff', OWNER: 'Staff' };
   const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
   const staffRole = session?.user?.role || 'STAFF';
-  const navItems = portal === 'Staff' ? (staffRole === 'OWNER' ? ['Overview','Doctor joining requests','Doctor verification','Users & roles','All bookings','Reports & audit logs','Attendance'] : staffRole === 'MANAGER' ? ['Overview','Doctor joining requests','Regional operations','District network','Staff management','Support & issues','Attendance'] : ['Overview','My tasks','Doctor support','Patient support','Attendance']) : portal === 'Patient' ? [...portalInfo[portal].items, 'Join as a Doctor'] : portalInfo[portal].items;
+  const navItems = portal === 'Staff' ? (staffRole === 'OWNER' ? ['Overview','Doctor joining requests','Doctor verification','Users & roles','All bookings','Reports & audit logs','Attendance'] : staffRole === 'MANAGER' ? ['Overview','Doctor joining requests','Regional operations','District network','Users & roles','Support & issues','Attendance'] : ['Overview','My tasks','Doctor support','Patient support','Attendance']) : portal === 'Patient' ? [...portalInfo[portal].items, 'Join as a Doctor'] : portalInfo[portal].items;
   const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
