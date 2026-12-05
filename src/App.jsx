@@ -66,7 +66,7 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contact })
+        body: JSON.stringify({ contact, mode: authMode })
       });
       const data = await res.json();
       if (!res.ok) { const err = new Error(data.error || 'whatsapp_delivery_failed'); err.providerCode = data.providerCode || null; err.providerSubcode = data.providerSubcode || null; throw err; }
@@ -98,7 +98,7 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ challengeId, otp, ...(authMode === 'signup' ? { name: signupName.trim() } : {}) })
+        body: JSON.stringify({ challengeId, otp, mode: authMode, ...(authMode === 'signup' ? { name: signupName.trim() } : {}) })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'verification_failed');
@@ -116,7 +116,8 @@ function App() {
         incorrect_code: 'Incorrect OTP. Please try again.',
         code_expired_or_invalid: 'The OTP has expired. Request a new one.',
         too_many_attempts: 'Too many incorrect attempts. Request a new OTP.',
-        account_not_found: 'No account for this portal is registered with this number.',
+        account_not_found: 'No account exists with this number. Please Sign Up first.',
+        account_already_exists: 'An account already exists with this number. Please Login.',
         wrong_portal: 'This number is registered on another portal. Select the correct portal.',
         name_required: 'Enter your full name (at least 2 characters) to create an account.'
       };
