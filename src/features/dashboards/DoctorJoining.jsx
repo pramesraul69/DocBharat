@@ -20,7 +20,6 @@ export default function DoctorJoining({ role='PATIENT', language='English' }) {
   const [form,setForm] = useState(initial);
   const [files,setFiles] = useState({});
   const [error,setError] = useState('');
-  const [submitted,setSubmitted] = useState(false);
   const isReviewer = ['OWNER','MANAGER'].includes(String(role).toUpperCase());
   const update = (key,value) => setForm(old=>({...old,[key]:value}));
   const upload = (key,file) => {
@@ -77,7 +76,7 @@ export default function DoctorJoining({ role='PATIENT', language='English' }) {
       {documentFields.map(([key,label,hint])=><label className="doctor-document-upload" key={key}><span><b>{label} *</b><small>{hint}</small></span><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>upload(key,e.target.files?.[0])} required/><small>{files[key] ? files[key].name : 'No file selected'}</small></label>)}
       <label className="doctor-declaration"><input type="checkbox" required/> I confirm that the information and documents are genuine, belong to me, and may be verified with the issuing medical council or institution.</label>
       {error && <p className="auth-message" role="alert">{error}</p>}
-      <button className="primary-btn" type="submit" disabled={submitted}>Submit for Manager review</button>
+      <button className="primary-btn" type="submit" >Submit for Manager review</button>
       <p className="field-hint"><AlertCircle/> Secure application submission is not active yet. This form is a preview; files are not uploaded or stored.</p>
     </form>
   </section>;
