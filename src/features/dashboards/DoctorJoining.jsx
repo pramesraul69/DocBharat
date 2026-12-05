@@ -10,8 +10,7 @@ const documentFields = [
 ];
 const initial = {
   fullName:'', whatsapp:'', email:'', dateOfBirth:'', gender:'', address:'', state:'', district:'', pin:'',
-  specialty:'', degree:'', college:'', graduationYear:'', council:'', registrationNumber:'',
-  registrationState:'', registrationDate:'', experience:'', languages:'', chamberName:'', chamberAddress:'',
+  specialty:'', professionalRole:'', degree:'', college:'', graduationYear:'', council:'', registrationNumber:'', registrationState:'', registrationDate:'', registrationVerificationUrl:'', experience:'', languages:'', chamberName:'', chamberAddress:'',
   consultationFee:''
 };
 const maxBytes = 6 * 1024 * 1024;
@@ -62,6 +61,7 @@ export default function DoctorJoining({ role='PATIENT', language='English', onBa
 
       <h3>Medical education & qualification</h3>
       {field('Primary speciality','specialty','text',true,'e.g. General Medicine')}
+      <label className="workspace-field"><span>Professional doctor role *</span><select value={form.professionalRole} onChange={e=>update('professionalRole',e.target.value)} required><option value="">Select doctor role</option><option value="General Physician">General Physician</option><option value="Specialist">Specialist</option><option value="Super Specialist">Super Specialist</option><option value="Surgeon">Surgeon</option><option value="Consultant">Consultant</option></select></label>
       {field('Highest medical degree','degree','text',true,'e.g. MBBS, MD, MS, DNB')}
       {field('Medical college / university','college','text',true)}
       {field('Year of graduation','graduationYear','number',true)}
@@ -72,6 +72,7 @@ export default function DoctorJoining({ role='PATIENT', language='English', onBa
       {field('Registration number','registrationNumber','text',true)}
       {field('Registration state','registrationState','text',true)}
       {field('Registration date','registrationDate','date',true)}
+      {field('Official council verification webpage (optional)','registrationVerificationUrl','url',false,'https://...')}
       {field('Clinical experience (years)','experience','number',true)}
       <h3>Practice details</h3>
       {field('Clinic / chamber name','chamberName')}
