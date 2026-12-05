@@ -32,10 +32,15 @@ export default function DoctorJoining({ role='PATIENT', language='English' }) {
   const submit = e => { e.preventDefault(); setError('Doctor application submission is not connected to the secure backend yet. Your documents have not been uploaded or saved.'); };
   const field = (label,key,type='text',required=false,placeholder='') => <label className="workspace-field"><span>{t(label,language)}{required?' *':''}</span><input type={type} value={form[key]} onChange={e=>update(key,e.target.value)} placeholder={placeholder} required={required}/></label>;
 
-  if (isReviewer) return <section className="workspace-panel doctor-joining-panel">
-    <div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>{t('Doctor joining requests',language)}</h2><p>Review new doctor applications, original credentials and registration details before approval.</p></div><ClipboardCheck/></div>
-    <div className="doctor-review-steps"><div><ShieldCheck/><b>Identity & qualification check</b><small>Match applicant identity with submitted documents.</small></div><div><FileCheck2/><b>Medical registration check</b><small>Verify council, registration number and certificate validity.</small></div><div><ClipboardCheck/><b>Decision & audit trail</b><small>Approve, reject or request correction with a recorded reason.</small></div></div>
-    <div className="portal-empty-state"><span><AlertCircle size={22}/></span><b>No live applications connected yet</b><p>Applications will appear here after the secure doctor-application API and document storage are connected. Approval controls are intentionally unavailable until then.</p></div>
+  if (isReviewer) return <section className="workspace-panel doctor-joining-panel manager-review-portal">
+    <div className="workspace-heading"><div><span className="eyebrow">MANAGER WORKSPACE · RESTRICTED ACCESS</span><h2>Doctor Application Review Portal</h2><p>One dedicated workspace for receiving and reviewing Patient-to-Doctor joining applications.</p></div><ClipboardCheck/></div>
+    <div className="doctor-review-steps">
+      <div><ShieldCheck/><b>1. Identity & qualification</b><small>Check applicant name, identity proof, medical degree and issuing institution.</small></div>
+      <div><FileCheck2/><b>2. Registration verification</b><small>Check the original registration certificate, council, registration number and validity.</small></div>
+      <div><ClipboardCheck/><b>3. Manager decision</b><small>Approve, reject or request corrections with a mandatory reason and audit history.</small></div>
+    </div>
+    <div className="portal-data-note"><span><ShieldCheck size={18}/></span><div><b>Manager-only review area</b><p>Doctor applications are intended to arrive here after patients submit the joining form. Only an authorised Manager or Owner should review sensitive certificates. Staff members without review permission must not access this workspace.</p></div></div>
+    <div className="portal-empty-state"><span><AlertCircle size={22}/></span><b>No submitted applications available</b><p>The application queue is not connected to the secure backend yet. No fake applicants are shown, and Approve/Reject controls remain disabled until secure document storage, reviewer permissions and audit logging are connected.</p></div>
   </section>;
 
   return <section className="workspace-panel doctor-joining-panel">
