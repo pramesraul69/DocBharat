@@ -113,12 +113,18 @@ function App() {
         return;
       }
       if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
-      const allowed = authPortal === 'Staff' ? ['STAFF','MANAGER','OWNER'] : authPortal === 'Doctor' ? ['DOCTOR'] : ['PATIENT'];
-      if (!allowed.includes(data.user.role)) throw new Error('wrong_portal');
-      const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: data.user };
+      // Normalise the server role before portal checks. Some API responses may
+      // serialise enum values with different casing; OWNER/MANAGER/STAFF must
+      // all resolve to the Staff workspace without weakening role allowlists.
+      const accountRole = String(data.user.role || '').trim().toUpperCase();
+      const requestedPortal = String(authPortal || 'Patient').trim();
+      const allowed = requestedPortal === 'Staff' ? ['STAFF','MANAGER','OWNER'] : requestedPortal === 'Doctor' ? ['DOCTOR'] : ['PATIENT'];
+      if (!allowed.includes(accountRole)) throw new Error('wrong_portal');
+      const normalisedUser = { ...data.user, role: accountRole };
+      const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: normalisedUser };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
       setSession(nextSession);
-      const actualPortal = roleLabels[data.user.role] || 'Patient';
+      const actualPortal = roleLabels[accountRole] || 'Patient';
       setPortal(actualPortal);
       setPage('Overview');
       setShowLogin(false);
