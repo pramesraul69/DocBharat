@@ -183,7 +183,7 @@ function App() {
             <div className="directory-results-meta"><span>{filtered.length} approved profiles</span><span>Only published doctor accounts are listed</span></div>
             {filtered.length ? <div className="doctor-grid">{filtered.map(d=><DoctorCard key={d.name} doctor={d} onBook={()=>{setSelectedDoctor(d);setShowBooking(true);setBooked(false)}}/>)}</div> : <div className="directory-empty"><span><Stethoscope size={24}/></span><b>No approved doctor profiles yet</b><p>When doctors complete registration and staff approve their credentials, their real profiles will appear here. No sample doctors or placeholder fees are displayed.</p></div>}
           </section>
-        </>:<RoleDashboardportal={portal} role={staffRole} page={page} language={language} onAction={action} onNavigate={setPage}/>}
+        </>:<RoleDashboard portal={portal} role={staffRole} page={page} language={language} onAction={action} onNavigate={setPage}/>}
         <footer><span>© 2026 DocBharat</span><span><ShieldCheck size={14}/> Your health information deserves privacy</span><span>Help · Privacy · Terms</span></footer>
       </div>
     </main>
