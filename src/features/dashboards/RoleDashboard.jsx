@@ -1,87 +1,103 @@
 import React from 'react';
-import { CalendarDays, FileHeart, Stethoscope, Users, ClipboardList, Video, Settings, ShieldCheck, CircleAlert, ArrowRight } from 'lucide-react';
+import {
+  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList,
+  FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video
+} from 'lucide-react';
 import { translate as t } from '../../i18n.js';
 
-const modules = {
-  Patient: [
-    ['Find a doctor','Doctor directory and verified profiles',Stethoscope],
-    ['My appointments','Your real appointment requests and booking status',CalendarDays],
-    ['Medical records','Your securely stored health documents',FileHeart],
-    ['Prescriptions','Prescriptions issued by your doctors',ClipboardList]
-  ],
-  Doctor: [
-    ['Appointments','Your confirmed and waiting patient queue',CalendarDays],
-    ['My patients','Patients assigned through real appointments',Users],
-    ['Prescriptions','Create and securely share prescriptions',FileHeart],
-    ['Chamber & availability','Manage clinic details and available slots',Settings],
-    ['Video consultations','Secure online consultation rooms',Video]
-  ],
-  Staff: [
-    ['Doctor verification','Review real doctor applications',ShieldCheck],
-    ['Users & roles','Manage authorised staff accounts',Users],
-    ['All bookings','View and support real appointments',CalendarDays],
-    ['Attendance','Official staff roster and attendance',ClipboardList],
-    ['Reports & audit logs','Platform activity and security history',FileHeart],
-    ['My tasks','Tasks assigned to your staff account',ClipboardList]
-  ]
-};
-
-const staffRoleModules = {
+const patientModules = [
+  ['Find a doctor','Browse approved doctor profiles and available services.',Stethoscope],
+  ['My appointments','Your appointment requests, confirmed visits and waiting-list status.',CalendarDays],
+  ['Medical records','Your securely stored medical documents and reports.',FileHeart],
+  ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList]
+];
+const doctorModules = [
+  ['Appointments','Your real appointment schedule and patient queue.',CalendarDays],
+  ['My patients','Patients connected to your approved doctor account.',Users],
+  ['Prescriptions','Create and manage patient prescriptions securely.',FileHeart],
+  ['Chamber & availability','Manage clinic details, working days and appointment slots.',Settings],
+  ['Video consultations','Secure online consultation workspace.',Video]
+];
+const staffModules = {
   OWNER: [
-    ['Doctor verification','Review real doctor applications',ShieldCheck],
-    ['Users & roles','Manage authorised staff accounts',Users],
-    ['All bookings','View and support real appointments',CalendarDays],
-    ['Attendance','Official staff roster and attendance',ClipboardList],
-    ['Reports & audit logs','Platform activity and security history',FileHeart]
+    ['Doctor verification','Review doctor applications and registration documents.',ShieldCheck],
+    ['Users & roles','Manage authorised platform accounts and staff roles.',Users],
+    ['All bookings','Support and oversee real platform appointments.',CalendarDays],
+    ['Reports & audit logs','Review verified platform activity and security events.',Activity],
+    ['Attendance','Review official staff roster and attendance records.',ClipboardList]
   ],
   MANAGER: [
-    ['Regional operations','Manage your assigned region',Users],
-    ['District network','View your authorised district network',Settings],
-    ['Staff management','Manage staff within your permissions',ClipboardList],
-    ['Support & issues','Review and escalate support cases',ShieldCheck],
-    ['Attendance','Official staff roster and attendance',ClipboardList]
+    ['Regional operations','Manage operations assigned to your region.',Activity],
+    ['District network','View your authorised district network.',Settings],
+    ['Staff management','Manage staff within your assigned permissions.',Users],
+    ['Support & issues','Review and escalate patient and doctor support cases.',ShieldCheck],
+    ['Attendance','Review official staff roster and attendance records.',ClipboardList]
   ],
   STAFF: [
-    ['My tasks','Tasks assigned to your staff account',ClipboardList],
-    ['Doctor support','Help doctors with service requests',Stethoscope],
-    ['Patient support','Help patients with service requests',Users],
-    ['Attendance','Official staff roster and attendance',ClipboardList]
+    ['My tasks','Tasks assigned to your staff account.',ClipboardList],
+    ['Doctor support','Help doctors with service requests.',Stethoscope],
+    ['Patient support','Help patients with service requests.',Users],
+    ['Attendance','View your official roster and attendance records.',CalendarDays]
   ]
 };
-
 const descriptions = {
-  'Find a doctor':'Verified doctor profiles will appear here after their registration is reviewed and approved.',
+  'Find a doctor':'Approved doctor profiles will appear here when the verified doctor directory is connected.',
   'My appointments':'Your appointment history and live booking status will appear here.',
-  'Appointments':'Appointments from the secure DocBharat booking service will appear here.',
+  'Appointments':'Your live schedule and patient queue will appear here when booking services are connected.',
   'Medical records':'Your medical documents will appear here after secure record storage is connected.',
-  'Prescriptions':'Doctor-issued prescriptions will appear here.',
+  'Prescriptions':'Doctor-issued prescriptions will appear here after the prescription service is connected.',
   'My patients':'Patients linked to your approved doctor account will appear here.',
   'Chamber & availability':'Your saved clinic details, working days and available slots will appear here.',
   'Video consultations':'A secure video provider must be connected before consultations can start.',
-  'Doctor verification':'Doctor applications and registration documents will appear here when the review API is connected.',
-  'Users & roles':'Authorised user and staff records will appear here. Role changes must be saved by the secure server.',
+  'Doctor verification':'Doctor applications and registration documents will appear here when the review service is connected.',
+  'Users & roles':'Authorised user and staff records will appear here. Changes must be saved by the secure server.',
   'All bookings':'Live booking records will appear here when the booking service is connected.',
+  'Regional operations':'Regional records will appear here according to your assigned permissions.',
+  'District network':'Only districts assigned to your Manager account will appear here.',
+  'Staff management':'Staff records within your assigned permissions will appear here.',
+  'Support & issues':'Real patient and doctor support cases will appear here.',
   'Attendance':'Official check-in, roster, leave and attendance records will appear here after backend integration.',
   'Reports & audit logs':'Verified platform reports and audit events will appear here.',
-  'My tasks':'Tasks assigned to your account will appear here.'
+  'My tasks':'Tasks assigned to your account will appear here.',
+  'Doctor support':'Doctor service requests assigned to your account will appear here.',
+  'Patient support':'Patient service requests assigned to your account will appear here.'
+};
+const titles = {
+  Patient: ['Your health workspace','Keep your care journey organised in one secure place.'],
+  Doctor: ['Your clinical workspace','Manage your practice and patient care from one place.'],
+  Staff: ['Your operations workspace','Access only the tools available to your assigned staff role.']
 };
 
 export default function RoleDashboard({ portal='Patient', role='PATIENT', page='Overview', language='English', onNavigate }) {
-  const available = portal === 'Staff' ? (staffRoleModules[role] || staffRoleModules.STAFF) : (modules[portal] || modules.Patient);
+  const modules = portal === 'Staff' ? (staffModules[role] || staffModules.STAFF) : portal === 'Doctor' ? doctorModules : patientModules;
+  const [heading, subheading] = titles[portal] || titles.Patient;
   return <div className="role-dashboard">
     {page === 'Overview' ? <>
-      <div className="dashboard-intro">
-        <div><span className="eyebrow">{t(portal.toUpperCase() + ' PORTAL',language)}</span><h2>{t(portal === 'Patient' ? 'Your health dashboard' : portal === 'Doctor' ? 'Clinical workspace' : 'Staff workspace',language)}</h2><p>{t('Your account is signed in. Information shown here will come from your DocBharat account and connected services.',language)}</p></div>
-        <span className="dashboard-role"><ShieldCheck size={15}/> {role}</span>
+      <section className="dashboard-intro">
+        <div className="dashboard-intro-copy">
+          <span className="eyebrow">{t(portal.toUpperCase() + ' PORTAL',language)}</span>
+          <h2>{t(heading,language)}</h2>
+          <p>{t(subheading,language)}</p>
+        </div>
+        <div className="dashboard-account-chip"><ShieldCheck size={16}/><span><b>{t('Signed in securely',language)}</b><small>{t(role,language)} · {t('Authorised access',language)}</small></span></div>
+      </section>
+      <section className="portal-section-heading">
+        <div><span className="eyebrow">{t('YOUR WORKSPACE',language)}</span><h2>{t('Services & tools',language)}</h2><p>{t('Choose a section to continue.',language)}</p></div>
+        <span className="portal-section-count">{modules.length} {t('sections',language)}</span>
+      </section>
+      <div className="portal-module-grid">
+        {modules.map(([name,detail,Icon],index)=><button className="portal-module-card" type="button" key={name} onClick={()=>onNavigate?.(name)}>
+          <span className="portal-module-icon"><Icon size={20}/></span>
+          <span className="portal-module-index">{String(index+1).padStart(2,'0')}</span>
+          <b>{t(name,language)}</b>
+          <small>{t(detail,language)}</small>
+          <span className="portal-module-footer"><span>{t('Open section',language)}</span><ArrowRight size={16}/></span>
+        </button>)}
       </div>
-      <div className="workspace-panel">
-        <div className="workspace-heading"><div><span className="eyebrow">YOUR SERVICES</span><h2>{t('Portal modules',language)}</h2><p>{t('Open a section to view its current connection status.',language)}</p></div><ArrowRight/></div>
-        <div className="overview-quick-actions">{available.map(([name,detail,Icon])=><button type="button" key={name} onClick={()=>onNavigate?.(name)}><span><Icon/></span><span className="module-action-copy"><b>{t(name,language)}</b><small>{t(detail,language)}</small></span><ArrowRight size={16}/></button>)}</div>
-      </div>
-      <div className="demo-warning"><CircleAlert/><div><b>{t('Live data status',language)}</b><p>{t('No sample names, fake appointments, invented counts or temporary demo records are displayed. Modules that are not yet connected will remain empty until their real backend service is ready.',language)}</p></div></div>
-    </> : <section className="workspace-panel">
+      <div className="portal-data-note"><span><CircleAlert size={18}/></span><div><b>{t('Your data, accurately presented',language)}</b><p>{t('Only information returned by DocBharat services should appear in these sections. Until a service is connected, its records remain empty—no sample patients, appointments, counts or reports are shown.',language)}</p></div></div>
+    </> : <section className="workspace-panel portal-empty-panel">
       <div className="workspace-heading"><div><span className="eyebrow">{t(portal.toUpperCase() + ' PORTAL',language)}</span><h2>{t(page,language)}</h2><p>{t(descriptions[page] || 'This section will show information belonging to your authorised DocBharat account.',language)}</p></div><ShieldCheck/></div>
-      <div className="empty-state" role="status"><CircleAlert/><b>{t('No live records available',language)}</b><p>{t('This module is not connected to its production data service yet. No demo records are shown and no action will pretend to save or confirm anything.',language)}</p></div>
+      <div className="portal-empty-state" role="status"><span><CircleAlert size={22}/></span><b>{t('Live records are not connected yet',language)}</b><p>{t('This section will display your real account data when its secure backend service is ready. No demo records are shown and no action will pretend to save or confirm anything.',language)}</p></div>
     </section>}
   </div>;
 }
