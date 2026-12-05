@@ -157,7 +157,7 @@ function App() {
     </div>
   </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={() => { setAuthMode('login'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={(target='Patient') => { setAuthPortal(target); setAuthMode('login'); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
