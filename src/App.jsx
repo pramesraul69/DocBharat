@@ -102,6 +102,15 @@ function App() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'verification_failed');
+      if (authMode === 'signup' && data.accountCreated) {
+        setAuthMode('login');
+        setOtpSent(false);
+        setOtp('');
+        setChallengeId('');
+        setSignupName('');
+        setNotice(t('Account created successfully. Please Login with your WhatsApp number.',language));
+        return;
+      }
       if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
       const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: data.user };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
