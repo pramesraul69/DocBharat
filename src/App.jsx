@@ -166,7 +166,7 @@ function App() {
     </div>
   </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={(target='Patient', intent=null) => { setPendingDoctorJoin(intent === 'doctor-join'); setAuthPortal('Patient'); setAuthMode('login'); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={(target='Patient', intent=null) => { setPendingDoctorJoin(intent === 'doctor-join'); const selectedPortal = intent === 'doctor-join' ? 'Patient' : target; setAuthPortal(selectedPortal); setAuthMode(selectedPortal === 'Patient' && intent !== 'doctor-join' ? 'signup' : 'login'); setOtpSent(false); setOtp(''); setChallengeId(''); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
