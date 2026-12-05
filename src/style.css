@@ -471,3 +471,37 @@
 @media(max-width:700px){.language-picker{padding:6px 8px;gap:4px}.language-picker select{min-width:65px;font-size:11px}.public-language{margin:0 6px 0 0}.public-language select{min-width:70px}}
 
 .auth-card{position:relative}.auth-language{position:absolute;right:28px;top:22px;z-index:2}
+
+
+/* Polished authenticated portal workspaces */
+.dashboard-intro{align-items:center;min-height:142px;padding:25px 28px;border-radius:18px;background:radial-gradient(circle at 90% 10%,#d5f1e9 0,transparent 35%),linear-gradient(115deg,#edf8f5,#f4f7fb);border-color:#dceee9;margin-bottom:26px}
+.dashboard-intro-copy{max-width:660px}
+.dashboard-intro h2{font-size:clamp(21px,2.4vw,28px);letter-spacing:-.8px;margin:8px 0 7px}
+.dashboard-intro p{font-size:12px;line-height:1.7;max-width:570px}
+.dashboard-account-chip{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1px solid #d7eae4;background:#ffffffc9;border-radius:12px;color:#087f76;flex-shrink:0}
+.dashboard-account-chip>span{display:grid;gap:3px}
+.dashboard-account-chip b{font:700 10px 'DM Sans';color:#2a5555}
+.dashboard-account-chip small{font:600 9px 'DM Sans';color:#7f9998}
+.portal-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:0 1px 14px}
+.portal-section-heading h2{font:800 19px Manrope;color:#1d3b48;margin:5px 0 4px;letter-spacing:-.5px}
+.portal-section-heading p{font:11px 'DM Sans';color:#82949c;margin:0}
+.portal-section-count{font:700 10px 'DM Sans';color:#68828a;background:#f0f6f5;border:1px solid #e1ece9;padding:7px 10px;border-radius:20px}
+.portal-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.portal-module-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:196px;text-align:left;padding:18px;border:1px solid #e5edef;border-radius:15px;background:#fff;box-shadow:0 4px 18px rgba(25,63,76,.025);cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
+.portal-module-card:hover{transform:translateY(-2px);border-color:#b9ded5;box-shadow:0 10px 25px rgba(25,95,88,.08)}
+.portal-module-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#eaf7f4;color:#078b83;margin-bottom:15px}
+.portal-module-index{position:absolute;right:17px;top:20px;font:700 10px 'DM Sans';color:#b0c0c2;letter-spacing:.6px}
+.portal-module-card>b{font:800 13px Manrope;color:#284651;margin-bottom:6px}
+.portal-module-card>small{font:10px/1.6 'DM Sans';color:#87999f;min-height:32px}
+.portal-module-footer{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:14px;color:#087f76;font:700 10px 'DM Sans'}
+.portal-data-note{display:flex;align-items:flex-start;gap:12px;margin-top:17px;padding:15px 17px;border:1px solid #e5ecee;border-radius:13px;background:#f8fbfb}
+.portal-data-note>span{width:31px;height:31px;display:grid;place-items:center;flex-shrink:0;background:#edf5f5;color:#63868a;border-radius:10px}
+.portal-data-note b{font:800 11px Manrope;color:#38545d}
+.portal-data-note p{font:10px/1.65 'DM Sans';color:#82949a;margin:4px 0 0}
+.portal-empty-panel{min-height:300px}
+.portal-empty-state{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 18px;border:1px dashed #dce8e9;border-radius:14px;background:linear-gradient(180deg,#fbfdfd,#f8fbfb)}
+.portal-empty-state>span{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#edf5f5;color:#718d91;margin-bottom:12px}
+.portal-empty-state>b{font:800 13px Manrope;color:#38545d}
+.portal-empty-state>p{max-width:450px;font:10px/1.7 'DM Sans';color:#899ba1;margin:7px 0 0}
+@media(max-width:1050px){.portal-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.dashboard-intro{align-items:flex-start;flex-direction:column;padding:19px;margin-bottom:21px}.dashboard-account-chip{align-self:flex-start}.portal-module-grid{grid-template-columns:1fr}.portal-module-card{min-height:165px}.portal-section-heading h2{font-size:17px}.portal-empty-panel{padding:16px}}
