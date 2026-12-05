@@ -16,7 +16,7 @@ const initial = {
 };
 const maxBytes = 6 * 1024 * 1024;
 
-export default function DoctorJoining({ role='PATIENT', language='English' }) {
+export default function DoctorJoining({ role='PATIENT', language='English', onBack }) {
   const [form,setForm] = useState(initial);
   const [files,setFiles] = useState({});
   const [error,setError] = useState('');
@@ -43,8 +43,10 @@ export default function DoctorJoining({ role='PATIENT', language='English' }) {
     <div className="portal-empty-state"><span><AlertCircle size={22}/></span><b>No submitted applications available</b><p>The application queue is not connected to the secure backend yet. No fake applicants are shown, and Approve/Reject controls remain disabled until secure document storage, reviewer permissions and audit logging are connected.</p></div>
   </section>;
 
-  return <section className="workspace-panel doctor-joining-panel">
-    <div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>{t('Apply to join DocBharat as a doctor',language)}</h2><p>Complete your professional profile and submit documents for Manager verification.</p></div><StethoscopeIcon/></div>
+  return <main className="doctor-application-portal-page">
+    <header className="doctor-application-portal-header"><div className="brand"><div className="brand-mark"><ShieldCheck size={23}/></div><div><b>DocBharat</b><small>DOCTOR APPLICATION PORTAL</small></div></div><button type="button" className="secondary-btn" onClick={onBack}>← Back to Patient Portal</button></header>
+    <div className="doctor-application-portal-content"><section className="workspace-panel doctor-joining-panel">
+    <div className="workspace-heading"><div><span className="eyebrow">DOCTOR JOINING REQUEST ONLY</span><h2>Doctor Application Portal</h2><p>Submit your professional details and original credentials to request approval to join DocBharat. This portal is only for applications, not doctor appointments or clinical work.</p></div><StethoscopeIcon/></div>
     <div className="doctor-joining-notice"><ShieldCheck size={18}/><p><b>Verification required</b><br/>Your profile will not be published in the Doctor Directory until the registration and credentials are reviewed and approved.</p></div>
     <form className="workspace-form doctor-joining-form" onSubmit={submit}>
       <h3>Personal information</h3>
@@ -84,7 +86,8 @@ export default function DoctorJoining({ role='PATIENT', language='English' }) {
       <button className="primary-btn" type="submit" >Submit for Manager review</button>
       <p className="field-hint"><AlertCircle/> Secure application submission is not active yet. This form is a preview; files are not uploaded or stored.</p>
     </form>
-  </section>;
+    </section></div>
+  </main>;
 }
 
 function StethoscopeIcon(){ return <span className="workspace-heading-icon"><ShieldCheck/></span>; }
