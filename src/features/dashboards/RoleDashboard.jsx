@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList,
+  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Clock3,
   FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video
 } from 'lucide-react';
 import { translate as t } from '../../i18n.js';
@@ -8,9 +8,11 @@ import { translate as t } from '../../i18n.js';
 const patientModules = [
   ['Find a doctor','Browse approved doctor profiles and available services.',Stethoscope],
   ['My appointments','Your appointment requests, confirmed visits and waiting-list status.',CalendarDays],
+  ['My waitlist','Track your queue position and promotion status.',Clock3],
   ['Medical records','Your securely stored medical documents and reports.',FileHeart],
   ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList],
-  ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope]
+  ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope],
+  ['My profile','View your registered account details.',Users]
 ];
 const doctorModules = [
   ['Appointments','Your real appointment schedule and patient queue.',CalendarDays],
