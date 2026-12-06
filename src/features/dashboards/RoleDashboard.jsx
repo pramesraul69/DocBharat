@@ -122,7 +122,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     'View medical records':'Medical records','View prescriptions':'Prescriptions',
     'Manage chamber timings':'Chamber & availability','Open appointment queue':'Appointments',
     'Open video consultation room':'Video consultations','Start scheduled video call':'Video consultations',
-    'Review clinical records':'Prescriptions','Review doctor applications':'Doctor approvals',
+    'Review clinical records':'Prescriptions','Review doctor applications':'Doctor registration approvals',
     'Assign staff tasks':'Staff tasks','Review reports':'Reports',
     'Open department reports':'Reports','Open today’s appointments':'Appointments',
     'Register patient arrival':'Appointments', 'Support a doctor':'Doctor support', 'Help a patient':'Patient support','Assist video consultation':'Video consultations',
@@ -278,10 +278,13 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
           }
           if (active) { setAppointments(mapped); setLiveWaitlist(waitRows); }
         }
-        if (showApprovals || showDoctorApplication) {
+        if (showApprovals) {
           const data = await apiRequest('/doctor-applications', accessToken);
-          if (active && showApprovals) setLiveApplications(data.applications || []);
-          if (active && showDoctorApplication) setApplicationStatus((data.applications || [])[0] || null);
+          if (active) setLiveApplications(data.applications || []);
+        }
+        if (showDoctorApplication) {
+          const data = await apiRequest('/doctor-applications/mine', accessToken);
+          if (active) setApplicationStatus((data.applications || [])[0] || null);
         }
         if (showTasks) {
           const data = await apiRequest('/tasks', accessToken);
