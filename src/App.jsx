@@ -24,7 +24,6 @@ function App() {
     } catch { return null; }
   });
   const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Manager', STAFF: 'Staff', OWNER: 'Owner Admin' };
-  const roleCodes = { Patient: 'PATIENT', Doctor: 'DOCTOR', Manager: 'MANAGER', Staff: 'STAFF', 'Owner Admin': 'OWNER' };
   const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
   const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
   const [query, setQuery] = useState('');
@@ -41,6 +40,8 @@ function App() {
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
   const [showLogin, setShowLogin] = useState(false);
   const [loginRole, setLoginRole] = useState('Patient');
+  const [authMode, setAuthMode] = useState('login');
+  const [signupName, setSignupName] = useState('');
   const [loginContact, setLoginContact] = useState('');
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -56,12 +57,16 @@ function App() {
       setNotice('সঠিক ১০ সংখ্যার ভারতীয় WhatsApp নম্বর দিন। উদাহরণ: +91 98765 43210');
       return;
     }
+    if (authMode === 'signup' && signupName.trim().length < 2) {
+      setNotice('অ্যাকাউন্ট তৈরির জন্য আপনার পুরো নাম লিখুন।');
+      return;
+    }
     setOtpBusy(true);
     try {
       const res = await fetch(apiBase + '/auth/otp/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contact })
+        body: JSON.stringify({ contact, mode: authMode })
       });
       const data = await res.json();
       if (!res.ok) { const err = new Error(data.error || 'whatsapp_delivery_failed'); err.providerCode = data.providerCode || null; err.providerSubcode = data.providerSubcode || null; throw err; }
@@ -92,10 +97,20 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ challengeId, otp, role: roleCodes[loginRole] })
+        body: JSON.stringify({ challengeId, otp, mode: authMode, name: signupName.trim() })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'verification_failed');
+      if (authMode === 'signup') {
+        if (!data.accountCreated || !data.user) throw new Error('invalid_session_response');
+        setAuthMode('login');
+        setSignupName('');
+        setOtp('');
+        setChallengeId('');
+        setOtpSent(false);
+        setNotice('আপনার অ্যাকাউন্ট তৈরি হয়েছে। এখন Login নির্বাচন করে আবার WhatsApp OTP নিন।');
+        return;
+      }
       if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
       const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: data.user };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
@@ -110,8 +125,10 @@ function App() {
         incorrect_code: 'OTP ভুল হয়েছে। আবার যাচাই করুন।',
         code_expired_or_invalid: 'OTP-এর মেয়াদ শেষ। নতুন OTP নিন।',
         too_many_attempts: 'অনেকবার ভুল চেষ্টা হয়েছে। নতুন OTP নিন।',
-        account_not_found: 'এই নম্বরে এই Portal-এর অনুমোদিত অ্যাকাউন্ট নেই।',
-        wrong_portal: 'এই নম্বরটি অন্য Portal-এ নিবন্ধিত। সঠিক Portal নির্বাচন করুন।'
+        account_not_found: 'এই নম্বরে অ্যাকাউন্ট নেই। আগে Sign up করুন।',
+        account_already_exists: 'এই নম্বরে অ্যাকাউন্ট আছে। Login নির্বাচন করুন।',
+        name_required: 'অ্যাকাউন্ট তৈরির জন্য আপনার নাম লিখুন।',
+        wrong_portal: 'এই নম্বরটি অন্য Portal-এ নিবন্ধিত।'
       };
       setNotice(messages[e.message] || 'OTP যাচাই করা যায়নি। আবার চেষ্টা করুন।');
     } finally { setOtpBusy(false); }
@@ -123,19 +140,20 @@ function App() {
         <div style={{width:48,height:48,borderRadius:15,background:'#e2f6f0',color:'#119b79',display:'grid',placeItems:'center'}}><HeartPulse size={27}/></div>
         <div><div style={{fontSize:25,fontWeight:800,color:'#163b4a'}}>DocBharat</div><div style={{fontSize:10,letterSpacing:2,color:'#6c8b91',fontWeight:700}}>CARE CONNECTED</div></div>
       </div>
-      <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WHATSAPP OTP LOGIN</div>
+      <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>{authMode==='login'?'WHATSAPP OTP LOGIN':'WHATSAPP OTP SIGN UP'}</div>
       <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>আপনার অ্যাকাউন্টে প্রবেশ করুন</h1>
       <p style={{color:'#71858d',fontSize:14,margin:'0 0 22px'}}>শুধু WhatsApp OTP। Email বা SMS OTP ব্যবহার করা হবে না।</p>
-      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>আপনার Portal নির্বাচন করুন</label>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:18}}>
-        {Object.keys(roleCodes).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
+      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>Login অথবা নতুন Account তৈরি করুন</label>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:18}}>
+        {['login','signup'].map(mode=><button key={mode} type="button" onClick={()=>{setAuthMode(mode);setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{padding:'12px 10px',borderRadius:11,border:authMode===mode?'2px solid #159b7b':'1px solid #dce8e8',background:authMode===mode?'#eaf8f3':'#fff',color:authMode===mode?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{mode==='login'?'Login':'Sign up'}</button>)}
       </div>
+      {authMode==='signup'&&<><label htmlFor="docbharat-signup-name" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>আপনার পুরো নাম</label><input id="docbharat-signup-name" type="text" autoComplete="name" value={signupName} onChange={e=>setSignupName(e.target.value)} placeholder="আপনার নাম লিখুন" disabled={otpSent} style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:15,marginBottom:14}}/></>}
       <label htmlFor="docbharat-whatsapp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>WhatsApp মোবাইল নম্বর</label>
       <input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="+91 98765 43210" disabled={otpSent} style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:15,marginBottom:14}}/>
       {otpSent&&<><label htmlFor="docbharat-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>৬ সংখ্যার OTP</label><input id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••" style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:20,letterSpacing:8,marginBottom:14}}/></>}
       {!otpSent?<button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy ? 0.7 : 1}}>{otpBusy?'OTP পাঠানো হচ্ছে…':'WhatsApp OTP পাঠান'}</button>:<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}><button type="button" disabled={otpBusy} onClick={verifyOtp} style={{height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:'pointer'}}>{otpBusy?'যাচাই হচ্ছে…':'OTP যাচাই ও Login'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{height:48,border:'1px solid #dce8e8',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer'}}>আবার OTP নিন</button></div>}
       {notice&&<p role="status" aria-live="polite" style={{color:'#a34f20',fontSize:13,marginBottom:0,marginTop:14}}>{notice}</p>}
-      <button type="button" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
+      <button type="button" onClick={()=>{setShowLogin(false);setPage('Home');setAuthMode('login');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
       <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
     </div>
   </div>
