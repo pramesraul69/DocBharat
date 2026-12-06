@@ -86,6 +86,16 @@ function App() {
       setOtpSent(true);
       setNotice(t('A 6-digit OTP has been sent to your WhatsApp.',language));
     } catch (e) {
+      // A newly invited Manager/Staff member has a pending invitation, not a login account yet.
+      // Switch them to Sign Up so the backend can apply the pending invitation after WhatsApp OTP verification.
+      if (e.message === 'account_not_found' && authMode === 'login') {
+        setAuthMode('signup');
+        setOtp('');
+        setChallengeId('');
+        setOtpSent(false);
+        setNotice(t('No account exists with this number. Please Sign Up first.', language));
+        return;
+      }
       const messages = {
         whatsapp_provider_not_configured: 'WhatsApp Access Token or Phone Number ID is not configured on the server.',
         otp_service_not_configured: 'The OTP security setting (OTP_HASH_SECRET) is missing on the server.',
