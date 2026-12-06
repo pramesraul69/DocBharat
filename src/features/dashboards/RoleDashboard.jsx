@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList,
+  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Clock3,
   FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video
 } from 'lucide-react';
 import { translate as t } from '../../i18n.js';
@@ -8,9 +8,11 @@ import { translate as t } from '../../i18n.js';
 const patientModules = [
   ['Find a doctor','Browse approved doctor profiles and available services.',Stethoscope],
   ['My appointments','Your appointment requests, confirmed visits and waiting-list status.',CalendarDays],
+  ['My waitlist','Track your queue position and promotion status.',Clock3],
   ['Medical records','Your securely stored medical documents and reports.',FileHeart],
   ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList],
-  ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope]
+  ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope],
+  ['My profile','View your registered account details.',Users]
 ];
 const doctorModules = [
   ['Appointments','Your real appointment schedule and patient queue.',CalendarDays],
@@ -95,10 +97,10 @@ export default function RoleDashboard({ portal='Patient', role='PATIENT', page='
           <span className="portal-module-footer"><span>{t('Open section',language)}</span><ArrowRight size={16}/></span>
         </button>)}
       </div>
-      <div className="portal-data-note"><span><CircleAlert size={18}/></span><div><b>{t('Your data, accurately presented',language)}</b><p>{t('Only information returned by DocBharat services should appear in these sections. Until a service is connected, its records remain empty—no sample patients, appointments, counts or reports are shown.',language)}</p></div></div>
+      <div className="portal-data-note"><span><CircleAlert size={18}/></span><div><b>{t('Your data, accurately presented',language)}</b><p>{t('Connected sections now load your real DocBharat account data. Any module not yet enabled remains clearly empty—no sample patients, appointments, counts or reports are shown.',language)}</p></div></div>
     </> : <section className="workspace-panel portal-empty-panel">
       <div className="workspace-heading"><div><span className="eyebrow">{t(portal.toUpperCase() + ' PORTAL',language)}</span><h2>{t(page,language)}</h2><p>{t(descriptions[page] || 'This section will show information belonging to your authorised DocBharat account.',language)}</p></div><ShieldCheck/></div>
-      <div className="portal-empty-state" role="status"><span><CircleAlert size={22}/></span><b>{t('Live records are not connected yet',language)}</b><p>{t('This section will display your real account data when its secure backend service is ready. No demo records are shown and no action will pretend to save or confirm anything.',language)}</p></div>
+      <div className="portal-empty-state" role="status"><span><CircleAlert size={22}/></span><b>{t('Live records are not connected yet',language)}</b><p>{t('This section displays real account data from the secure backend when available. No demo records are shown and no action pretends to save or confirm anything.',language)}</p></div>
     </section>}
   </div>;
 }

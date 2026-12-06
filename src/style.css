@@ -559,3 +559,21 @@
 @media(max-width:600px){.doctor-application-portal-page{padding:12px 12px 28px}.doctor-application-portal-header{align-items:flex-start;flex-direction:column}.doctor-application-portal-header .secondary-btn{width:100%;justify-content:center}}
 
 .profile-toggle{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;text-align:left;border-radius:10px}.profile-toggle:focus-visible{outline:2px solid #078b83;outline-offset:3px}.profile-toggle:hover{background:#f4faf9}
+
+/* Live portal records and operational lists */
+.staff-member-list{display:grid;gap:10px;margin:14px 0}
+.staff-member-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:13px 15px;border:1px solid #e3ecec;border-radius:12px;background:#fff}
+.staff-member-row>div{display:grid;gap:4px;min-width:0;flex:1}
+.staff-member-row b{color:#294653;font:750 12px 'DM Sans',sans-serif;overflow-wrap:anywhere}
+.staff-member-row small{display:block;color:#82949c;font:10px/1.5 'DM Sans',sans-serif;overflow-wrap:anywhere}
+.staff-member-row>span{color:#66818a;font:650 10px 'DM Sans',sans-serif}
+.staff-role-pill{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:20px;background:#edf6f4;color:#36796d;font:750 9px 'DM Sans',sans-serif;white-space:nowrap}
+.workspace-field{display:grid;gap:6px;margin:0 0 12px;color:#49616a;font:650 11px 'DM Sans',sans-serif}
+.workspace-field input,.workspace-field select,.workspace-field textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid #dce7e8;border-radius:9px;background:#fff;color:#294653;font:12px 'DM Sans',sans-serif;outline-color:#078b83}
+.workspace-field textarea{min-height:88px;resize:vertical}
+.workspace-form{display:grid;gap:8px}
+.workspace-form h3{margin:8px 0 5px;color:#294653;font:800 14px Manrope,sans-serif}
+.workspace-panel{min-width:0}
+.workspace-heading-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#eaf7f4;color:#078b83;flex:none}
+.workspace-heading-icon svg{width:20px;height:20px}
+@media(max-width:640px){.staff-member-row{align-items:flex-start;flex-wrap:wrap}.staff-member-row>div{flex-basis:100%}.staff-member-row button{min-height:36px}}
