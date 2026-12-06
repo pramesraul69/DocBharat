@@ -314,6 +314,10 @@
 
 .public-mobile-portals{display:none}
 
+.public-mobile-portal-bar{display:none}
+@media(max-width:1000px){.public-mobile-portal-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 14px;background:#fff;border-top:1px solid #edf2f0;border-bottom:1px solid #e7efec;position:relative;z-index:5}.public-mobile-portal-bar button{min-width:0;min-height:42px;padding:7px 5px;border:1px solid #d8e9e4;border-radius:9px;background:#f3faf7;color:#24515a;font:700 12px 'DM Sans';white-space:normal;cursor:pointer}.public-mobile-portal-bar button:nth-child(2){background:#e8f7f3;border-color:#bfe3d8}.public-mobile-portal-bar button:nth-child(3){background:#f2f7fb;border-color:#d8e4ef}}
+@media(max-width:360px){.public-mobile-portal-bar{gap:5px;padding:8px}.public-mobile-portal-bar button{font-size:10px}}
+
 /* Dedicated professional portal workspaces */
 .role-dashboard{display:grid;gap:16px}
 .workspace-overview-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.9fr);gap:16px}
