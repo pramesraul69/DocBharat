@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity, CalendarDays, Users, Video, Building2, ClipboardList, FileHeart,
   ShieldCheck, Clock3, CheckCircle2, Stethoscope, Settings, ArrowRight,
@@ -34,10 +34,33 @@ const demoUsers = [
   { id: 4, name: 'Maya Das', email: 'maya@example.com', role: 'Manager', status: 'Invited' }
 ];
 
-export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
+export default function RoleDashboard({ portal, page, onAction, onNavigate, session }) {
   const data = portalData[portal] || portalData.Patient;
   const [appointments, setAppointments] = useState(seedAppointments);
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState(portal === 'Staff' ? [] : initialTasks);
+  const [tasksLoading, setTasksLoading] = useState(false);
+  const [tasksError, setTasksError] = useState('');
+  const apiBase = 'https://docbharat-api-production.up.railway.app';
+  useEffect(() => {
+    if (portal !== 'Staff' || !session?.accessToken) return;
+    let active = true;
+    setTasksLoading(true); setTasksError('');
+    fetch(apiBase + '/tasks', { headers: { Authorization: 'Bearer ' + session.accessToken } })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || 'tasks_unavailable'); return data; })
+      .then(data => { if (active) setTasks((data.tasks || []).map(task => ({ ...task, detail: [task.description, task.due_at ? new Date(task.due_at).toLocaleString() : ''].filter(Boolean).join(' · '), done: task.status === 'completed' }))); })
+      .catch(error => { if (active) setTasksError(error.message || 'tasks_unavailable'); })
+      .finally(() => { if (active) setTasksLoading(false); });
+    return () => { active = false; };
+  }, [portal, session?.accessToken]);
+  const updateStaffTask = async (task, status) => {
+    if (!session?.accessToken) { setTasksError('Please sign in again to update tasks.'); return; }
+    try {
+      const response = await fetch(apiBase + '/tasks/' + encodeURIComponent(task.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.accessToken }, body: JSON.stringify({ status }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'task_update_failed');
+      setTasks(rows => rows.map(row => row.id === task.id ? { ...row, ...data.task, done: status === 'completed' } : row));
+      notify('Task status updated.');
+    } catch (error) { setTasksError(error.message || 'task_update_failed'); }
+  };
   const [query, setQuery] = useState('');
   const [bookingType, setBookingType] = useState('Chamber');
   const [bookingDoctor, setBookingDoctor] = useState(doctors[0]);
@@ -126,7 +149,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
       <section className="stats-grid dashboard-stats">{data.metrics.map((metric,i)=>{const Icon=iconSet[i];return <div className="stat-card" key={metric[0]}><div className="stat-icon"><Icon/></div><div className="stat-text"><small>{metric[0]}</small><b>{metric[1]}</b><span>{metric[2]}</span></div></div>;})}</section>
       <div className="workspace-overview-grid">
         <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>{portal==='Patient'?'Upcoming appointments':portal==='Doctor'?'Today’s schedule':portal==='Staff'?'My work queue':portal==='Manager'?'Operational activity':'Platform activity'}</h2><p>{portal==='Patient'?'Keep track of your next visits and consultation details.':'A live-style preview of the most important work in this portal.'}</p></div><CalendarDays/></div>
-          <div className="overview-list">{(portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
+          <div className="overview-list">{portal==='Staff' ? <div className="overview-list-row"><div className="overview-list-icon"><ClipboardList/></div><div className="overview-list-main"><b>{tasksLoading ? 'Loading assigned tasks…' : `${tasks.length} assigned tasks`}</b><small>{tasksError ? 'Task information could not be loaded.' : 'Only tasks assigned to your account are shown.'}</small></div></div> : (portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
           <button className="workspace-link" onClick={()=>onNavigate?.(portal==='Patient'?'My appointments':portal==='Staff'?'Appointments & check-in':'Appointments')}>Open appointment list <ArrowRight size={15}/></button>
         </section>
         <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">QUICK ACCESS</span><h2>Common tasks</h2><p>Go directly to the tools you use most.</p></div><Activity/></div>
@@ -171,7 +194,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
     {showStaffSupport && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF SUPPORT DESK</span><h2>Help & support</h2><p>Support patients and doctors, report technical problems and escalate issues to your manager. Staff do not approve doctors.</p></div><ShieldCheck/></div><form className="workspace-form" onSubmit={e=>{e.preventDefault();notify('Support request recorded in this preview only.');setStaffSupport('')}}><label>Support category<select><option>Doctor assistance</option><option>Patient appointment support</option><option>Technical issue</option><option>Video consultation help</option></select></label><label>Describe the problem<textarea rows="4" value={staffSupport} onChange={e=>setStaffSupport(e.target.value)} required placeholder="What help is needed?"/></label><button className="primary-btn"><Plus size={15}/> Send to manager</button></form></section>}
     {showTasks && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">TEAM WORKFLOW</span><h2>{page}</h2><p>Assign work, track progress and close completed tasks.</p></div><ClipboardList/></div>
       {portal!=='Staff'&&<form className="task-create" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><button className="primary-btn" type="submit"><Plus size={15}/> Assign task</button></form>}
-      {tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
+      {portal==='Staff' && tasksError && <p className="field-hint" role="alert">Task data unavailable: {tasksError}</p>}{portal==='Staff' && tasksLoading && <p className="field-hint">Loading your assigned tasks…</p>}{tasks.map(t=>portal==='Staff' ? <div className={'task-row '+(t.status==='completed'?'done':'')} key={t.id}><span><b>{t.title}</b><small>{t.detail || 'Assigned task'}</small></span><select className="table-status-select" value={t.status || 'pending'} onChange={e=>updateStaffTask(t,e.target.value)}><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="blocked">Blocked</option></select></div> : <label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}{portal==='Staff' && !tasksLoading && !tasksError && tasks.length===0 && <p className="empty-state">No tasks have been assigned to your account yet.</p>}
     </section>}
 
     {showUsers && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PEOPLE & ACCESS</span><h2>{page}</h2><p>Manage demo team profiles and preview role assignments.</p></div><Users/></div>
