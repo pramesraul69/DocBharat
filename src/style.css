@@ -701,3 +701,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Keep Staff/Owner sign-out reachable even when the staff navigation is long. */
+.app-shell > .sidebar { overflow: hidden; }
+.app-shell > .sidebar nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; }
+.app-shell > .sidebar .sidebar-bottom { flex: 0 0 auto; margin-top: auto; padding-top: 10px; background: #fff; }
+.top-actions .owner-signout { display: inline-flex !important; align-items: center; justify-content: center; gap: 7px; flex: 0 0 auto; white-space: nowrap; min-height: 36px; padding: 0 11px; border: 1px solid #dce8e9; border-radius: 9px; background: #fff; color: #49636d; font: 650 11px 'DM Sans',sans-serif; cursor: pointer; }
+.top-actions .owner-signout:hover { border-color: #078b83; color: #078b83; background: #f3faf8; }
+@media (max-width: 560px) { .top-actions .owner-signout { min-height: 34px; padding: 0 7px; gap: 4px; font-size: 10px; } .top-actions .owner-signout svg { width: 14px; height: 14px; } }
