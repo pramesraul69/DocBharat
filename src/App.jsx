@@ -148,9 +148,10 @@ function App() {
       // The authenticated server role remains the authority; never grant a portal
       // based only on the portal selected on the login screen.
       const accountRole = String(authenticatedUser.role || '').trim().toUpperCase();
-      const requestedPortal = String(authPortal || 'Patient').trim();
-      const allowed = requestedPortal === 'Staff' ? ['STAFF','MANAGER','OWNER'] : requestedPortal === 'Doctor' ? ['DOCTOR'] : ['PATIENT'];
-      if (!allowed.includes(accountRole)) throw new Error('wrong_portal');
+      // Route only from the authenticated server role. The portal button is a
+      // navigation hint, not an authorization constraint; this prevents a valid
+      // approved Doctor account being blocked by stale/wrong portal selection.
+      if (!['PATIENT','DOCTOR','STAFF','MANAGER','OWNER'].includes(accountRole)) throw new Error('account_role_invalid');
       const normalisedUser = { ...authenticatedUser, role: accountRole };
       const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: normalisedUser };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
@@ -168,7 +169,7 @@ function App() {
         too_many_attempts: 'Too many incorrect attempts. Request a new OTP.',
         account_not_found: 'No account exists with this number. Please Sign Up first.',
         account_already_exists: 'An account already exists with this number. Please Login.',
-        wrong_portal: 'This number is registered on another portal. Select the correct portal.',
+        account_role_invalid: 'This account has an invalid portal role. Please contact DocBharat support.',
         name_required: 'Enter your full name (at least 2 characters) to create an account.'
       };
       setNotice(t(messages[e.message] || 'OTP verification failed. Please try again.',language));
