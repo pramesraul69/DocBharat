@@ -13,6 +13,19 @@ const specialties = [
   ['Orthopedist', 'Bone & joints'], ['Neurologist', 'Brain & nerves']
 ];
 
+const indianCities = [
+  'Kolkata', 'Delhi', 'New Delhi', 'Mumbai', 'Navi Mumbai', 'Pune', 'Nagpur',
+  'Bengaluru', 'Mysuru', 'Chennai', 'Coimbatore', 'Hyderabad', 'Visakhapatnam',
+  'Vijayawada', 'Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Jaipur', 'Jodhpur',
+  'Udaipur', 'Lucknow', 'Kanpur', 'Varanasi', 'Prayagraj', 'Agra', 'Noida',
+  'Ghaziabad', 'Gurugram', 'Faridabad', 'Chandigarh', 'Amritsar', 'Ludhiana',
+  'Dehradun', 'Haridwar', 'Shimla', 'Patna', 'Gaya', 'Ranchi', 'Jamshedpur',
+  'Bhubaneswar', 'Cuttack', 'Guwahati', 'Shillong', 'Imphal', 'Aizawl',
+  'Kohima', 'Itanagar', 'Gangtok', 'Thiruvananthapuram', 'Kochi', 'Kozhikode',
+  'Thrissur', 'Bhopal', 'Indore', 'Gwalior', 'Raipur', 'Jabalpur', 'Panaji',
+  'Margao', 'Srinagar', 'Jammu', 'Siliguri', 'Durgapur', 'Asansol'
+];
+
 const careOptions = [
   { title: 'In-clinic appointment', desc: 'Visit a doctor at their clinic or hospital.', icon: Building2, tag: 'CHAMBER VISIT' },
   { title: 'Online consultation', desc: 'Connect with a doctor from the comfort of home.', icon: Video, tag: 'VIDEO CONSULT' },
@@ -72,7 +85,7 @@ export default function PublicHome({ doctors = [], onPortal, language = 'English
             <div className="public-search-card">
               <div className="public-search-field"><Search/><div><label>{t("Find a doctor",language)}</label><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&scrollToDoctors()} placeholder={t("Doctor name or speciality",language)}/></div></div>
               <div className="public-search-divider"/>
-              <div className="public-search-field location"><MapPin/><div><label>{t("Location",language)}</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder={t("City or area",language)}/></div></div>
+              <div className="public-search-field location"><MapPin/><div><label>{t("Location",language)}</label><input list="docbharat-city-options" value={location} onChange={e=>setLocation(e.target.value)} placeholder={t("Select or type a city",language)} autoComplete="off"/><datalist id="docbharat-city-options">{indianCities.map(city=><option key={city} value={city}/>)}</datalist></div></div>
               <button onClick={scrollToDoctors}>{t('Search doctors',language)} <ArrowRight/></button>
             </div>
             <div className="public-trust-line"><span><ShieldCheck/> {t('Privacy-minded care',language)}</span><span><CalendarDays/> {t('Simple booking',language)}</span><span><Video/> {t('Online or in person',language)}</span></div>
