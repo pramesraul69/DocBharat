@@ -134,14 +134,24 @@ function App() {
         return;
       }
       if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
-      // Normalise the server role before portal checks. Some API responses may
-      // serialise enum values with different casing; OWNER/MANAGER/STAFF must
-      // all resolve to the Staff workspace without weakening role allowlists.
-      const accountRole = String(data.user.role || '').trim().toUpperCase();
+      // Re-read the authenticated account from the API after creating the session.
+      // This avoids routing from a stale role snapshot returned by OTP verification,
+      // especially immediately after an approved Doctor account is activated.
+      let authenticatedUser = data.user;
+      try {
+        const meRes = await fetch(apiBase + '/me', { headers: { Authorization: 'Bearer ' + data.accessToken } });
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          if (meData?.user?.id === data.user.id && meData.user.role) authenticatedUser = { ...data.user, ...meData.user };
+        }
+      } catch { /* Keep the verified OTP response if the role refresh is temporarily unavailable. */ }
+      // The authenticated server role remains the authority; never grant a portal
+      // based only on the portal selected on the login screen.
+      const accountRole = String(authenticatedUser.role || '').trim().toUpperCase();
       const requestedPortal = String(authPortal || 'Patient').trim();
       const allowed = requestedPortal === 'Staff' ? ['STAFF','MANAGER','OWNER'] : requestedPortal === 'Doctor' ? ['DOCTOR'] : ['PATIENT'];
       if (!allowed.includes(accountRole)) throw new Error('wrong_portal');
-      const normalisedUser = { ...data.user, role: accountRole };
+      const normalisedUser = { ...authenticatedUser, role: accountRole };
       const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: normalisedUser };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
       setSession(nextSession);
