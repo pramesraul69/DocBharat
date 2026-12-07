@@ -204,7 +204,7 @@ function App() {
       <div className="portal-label">{t('Workspace',language).toUpperCase()}</div>
       <div className="portal-switch"><span className="avatar-small">{portal[0]}</span><span className="portal-current">{t(portal,language)} Portal</span><ShieldCheck size={15}/></div>
       <div className="portal-label nav-label">{t('MENU',language)}</div>
-      <nav>{navItems.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item === 'Join as a Doctor' ? 'Doctor application portal' : item);setMobileOpen(false);setNotice('')}}>
+      <nav>{navItems.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item === 'Join as a Doctor' ? 'Doctor application portal' : item === 'Doctor management' ? 'Staff management' : item);setMobileOpen(false);setNotice('')}}>
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
         <span>{t(item,language)}</span>
       </button>)}</nav>
