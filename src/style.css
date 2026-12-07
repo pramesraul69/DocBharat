@@ -710,3 +710,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .top-actions .owner-signout { display: inline-flex !important; align-items: center; justify-content: center; gap: 7px; flex: 0 0 auto; white-space: nowrap; min-height: 36px; padding: 0 11px; border: 1px solid #dce8e9; border-radius: 9px; background: #fff; color: #49636d; font: 650 11px 'DM Sans',sans-serif; cursor: pointer; }
 .top-actions .owner-signout:hover { border-color: #078b83; color: #078b83; background: #f3faf8; }
 @media (max-width: 560px) { .top-actions .owner-signout { min-height: 34px; padding: 0 7px; gap: 4px; font-size: 10px; } .top-actions .owner-signout svg { width: 14px; height: 14px; } }
+
+
+/* Account menu: sign-out lives inside the profile dropdown in every portal. */
+.profile-menu-wrap { position: relative; display: flex; align-items: center; }
+.profile-dropdown { position: absolute; z-index: 30; top: calc(100% + 12px); right: 0; width: 228px; padding: 9px; border: 1px solid #e4ecee; border-radius: 13px; background: #fff; box-shadow: 0 14px 36px #173b4920; }
+.profile-dropdown-info { display: grid; gap: 4px; padding: 9px 10px 12px; border-bottom: 1px solid #edf1f2; }
+.profile-dropdown-info b { color: #294653; font: 750 12px 'DM Sans',sans-serif; overflow-wrap: anywhere; }
+.profile-dropdown-info small { color: #7f929a; font: 10px 'DM Sans',sans-serif; overflow-wrap: anywhere; }
+.profile-dropdown-info span { color: #078b83; font: 650 10px 'DM Sans',sans-serif; }
+.profile-dropdown-signout { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; margin-top: 7px; padding: 0 10px; border: 0; border-radius: 8px; background: #fff; color: #b34c4c; text-align: left; font: 700 11px 'DM Sans',sans-serif; cursor: pointer; }
+.profile-dropdown-signout:hover { background: #fff3f1; }
+@media (max-width: 800px) { .profile-menu-wrap { flex: 0 0 auto; } .profile-dropdown { top: calc(100% + 10px); right: 0; } }
