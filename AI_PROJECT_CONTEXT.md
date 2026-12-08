@@ -92,3 +92,15 @@ Use role-based access control. Each portal must have real working functionality,
 ## Current next step
 
 Perform a read-only technical audit of the actual default branch, Supabase, Railway, Vercel, and WhatsApp integration. Produce an evidence-based report with file paths, schema/migration names, endpoint paths, deployment identifiers/status, and test results. Do not modify anything during the audit.
+
+
+## Progress update — 2026-12-05 (ChatGPT)
+- Branch: `feature/professional-auth-signup`
+- PR: https://github.com/pramesraul69/DocBharat/pull/9 (open, draft; not merged).
+- Commit `0566e7dcd49711b6d17c4c21f89823823fba9b00`: added a Staff Attendance preview panel. The control is browser-local only and is not an official attendance record.
+- Commit `ef4e763a538ac44495439918296fe5e79ce10cc8`: removed unreachable/misleading automatic appointment-confirmation UI; booking request remains preview-only and creates no appointment.
+- Commit `3e7dfa97fa2a68c5138e96f7e6d3d5cdfaa7a9ae`: added Bengali and Hindi translations for Attendance preview labels and caveats.
+- PR description refreshed to describe actual scope and launch blockers. Latest PR state checked before these two commits: open, draft, unmerged, mergeable. Recheck after updates.
+- Validation: source-level edits only. No local Vite build, browser E2E, or CI workflow run has been completed. Vercel Preview quota was previously rate-limited.
+- Still not verified/implemented as production workflows: backend-enforced role permissions, live doctor application review and certificate storage, persistent staff attendance/rosters, booking capacity and automatic waitlist promotion, real medical record storage, video provider, payment split settlement, and end-to-end WhatsApp OTP (Meta template approval still pending at last check).
+- No production deployment, Railway backend deployment, Supabase schema/policy mutation, or PR merge was performed.

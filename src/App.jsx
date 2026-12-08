@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { doctors, portalInfo } from './config/portals.js';
 import RoleDashboard from './features/dashboards/RoleDashboard.jsx';
+import DoctorJoining from './features/dashboards/DoctorJoining.jsx';
+import PortalWorkspace from './features/dashboards/PortalWorkspace.jsx';
 import PublicHome from './features/public/PublicHome.jsx';
+import { translate as t, languageOptions } from './i18n.js';
 import {
   Activity, ArrowRight, Bell, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, CreditCard, FileHeart, HeartPulse, Languages, LayoutDashboard,
@@ -10,7 +13,9 @@ import {
 } from 'lucide-react';
 
 function App() {
-  const [language, setLanguage] = useState('EN');
+  const [language, setLanguage] = useState(() => { try { const saved = localStorage.getItem('docbharat_language'); return languageOptions.some(option => option.value === saved) ? saved : 'English'; } catch { return 'English'; } });
+  const changeLanguage = (value) => { const next = languageOptions.some(option => option.value === value) ? value : 'English'; setLanguage(next); try { localStorage.setItem('docbharat_language', next); } catch {} document.documentElement.lang = next === 'বাংলা' ? 'bn' : next === 'हिन्दी' ? 'hi' : 'en'; };
+  if (typeof document !== 'undefined') document.documentElement.lang = language === 'বাংলা' ? 'bn' : language === 'हिन्दी' ? 'hi' : 'en';
   const [session, setSession] = useState(() => {
     try {
       const saved = sessionStorage.getItem('docbharat_session');
@@ -23,9 +28,10 @@ function App() {
       return parsed;
     } catch { return null; }
   });
-  const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Manager', STAFF: 'Staff', OWNER: 'Owner Admin' };
-  const roleCodes = { Patient: 'PATIENT', Doctor: 'DOCTOR', Manager: 'MANAGER', Staff: 'STAFF', 'Owner Admin': 'OWNER' };
+  const roleLabels = { PATIENT: 'Patient', DOCTOR: 'Doctor', MANAGER: 'Staff', STAFF: 'Staff', OWNER: 'Staff' };
   const [portal, setPortal] = useState(() => roleLabels[session?.user?.role] || 'Patient');
+  const staffRole = session?.user?.role || 'STAFF';
+  const navItems = portal === 'Staff' ? (staffRole === 'OWNER' ? ['Overview','Doctor joining requests','Doctor verification','Users & roles','All bookings','Reports & audit logs','Attendance'] : staffRole === 'MANAGER' ? ['Overview','Doctor joining requests','Regional operations','District network','Users & roles','Support & issues','Attendance'] : ['Overview','My tasks','Doctor support','Patient support','Attendance']) : portal === 'Patient' ? [...portalInfo[portal].items, 'Join as a Doctor'] : portalInfo[portal].items;
   const [page, setPage] = useState(() => session ? 'Overview' : 'Home');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
@@ -39,8 +45,19 @@ function App() {
 
   const choosePortal = (p) => { setPortal(p); setPage('Overview'); setMobileOpen(false); setNotice(''); };
   const action = (msg) => { setNotice(msg); window.setTimeout(() => setNotice(''), 3500); };
+  const [staffInviteName,setStaffInviteName]=useState('');
+  const [staffInvitePhone,setStaffInvitePhone]=useState('');
+  const [staffInviteRole,setStaffInviteRole]=useState('STAFF');
+  const [staffInviteNotice,setStaffInviteNotice]=useState('');
+  const [staffInviteBusy,setStaffInviteBusy]=useState(false);
+  const [staffRoleChallenge,setStaffRoleChallenge]=useState('');
+  const [staffRoleOtp,setStaffRoleOtp]=useState('');
   const [showLogin, setShowLogin] = useState(false);
-  const [loginRole, setLoginRole] = useState('Patient');
+  const [authPortal, setAuthPortal] = useState('Patient');
+  const [pendingDoctorJoin, setPendingDoctorJoin] = useState(false);
+  const [showProfilePhone, setShowProfilePhone] = useState(false);
+  const [authMode, setAuthMode] = useState('signup');
+  const [signupName, setSignupName] = useState('');
   const [loginContact, setLoginContact] = useState('');
   const [otp, setOtp] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -53,7 +70,7 @@ function App() {
     let contact = loginContact.replace(/[\s()-]/g, '');
     if (/^[6-9]\d{9}$/.test(contact)) contact = '+91' + contact;
     if (!/^\+91[6-9]\d{9}$/.test(contact)) {
-      setNotice('সঠিক ১০ সংখ্যার ভারতীয় WhatsApp নম্বর দিন। উদাহরণ: +91 98765 43210');
+      setNotice('Enter a valid 10-digit Indian WhatsApp number. Example: +91 98765 43210');
       return;
     }
     setOtpBusy(true);
@@ -61,30 +78,41 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contact })
+        body: JSON.stringify({ contact, mode: authMode })
       });
       const data = await res.json();
       if (!res.ok) { const err = new Error(data.error || 'whatsapp_delivery_failed'); err.providerCode = data.providerCode || null; err.providerSubcode = data.providerSubcode || null; throw err; }
       setLoginContact(contact);
       setChallengeId(data.challengeId);
       setOtpSent(true);
-      setNotice('WhatsApp-এ ৬ সংখ্যার OTP পাঠানো হয়েছে।');
+      setNotice(t('A 6-digit OTP has been sent to your WhatsApp.',language));
     } catch (e) {
+      // A newly invited Manager/Staff member has a pending invitation, not a login account yet.
+      // Switch them to Sign Up so the backend can apply the pending invitation after WhatsApp OTP verification.
+      if (e.message === 'account_not_found' && authMode === 'login') {
+        setAuthMode('signup');
+        setOtp('');
+        setChallengeId('');
+        setOtpSent(false);
+        setNotice(t('No account exists with this number. Please Sign Up first.', language));
+        return;
+      }
       const messages = {
-        whatsapp_provider_not_configured: 'WhatsApp Access Token বা Phone Number ID সার্ভারে পাওয়া যাচ্ছে না।',
-        otp_service_not_configured: 'OTP নিরাপত্তা সেটিং (OTP_HASH_SECRET) সার্ভারে নেই।',
-        database_error: 'OTP রেকর্ড ডেটাবেসে সংরক্ষণ করা যায়নি। Supabase সংযোগ বা টেবিলের অনুমতি পরীক্ষা করতে হবে।',
-        whatsapp_delivery_failed: 'WhatsApp থেকে OTP পাঠানো প্রত্যাখ্যান হয়েছে। Meta template, token permission ও নম্বর পরীক্ষা করতে হবে।',
-        please_wait_before_resending: 'নতুন OTP চাওয়ার আগে ৬০ সেকেন্ড অপেক্ষা করুন।',
-        invalid_contact: 'সঠিক WhatsApp নম্বর দিন।'
+        whatsapp_provider_not_configured: 'WhatsApp Access Token or Phone Number ID is not configured on the server.',
+        otp_service_not_configured: 'The OTP security setting (OTP_HASH_SECRET) is missing on the server.',
+        database_error: 'The OTP record could not be saved. Check the Supabase connection and table permissions.',
+        whatsapp_delivery_failed: 'WhatsApp rejected OTP delivery. Check the Meta template, token permissions, and phone number.',
+        please_wait_before_resending: 'Please wait 60 seconds before requesting another OTP.',
+        invalid_contact: 'Enter a valid WhatsApp number.'
       };
-      setNotice(messages[e.message] || (e.providerCode ? `Meta WhatsApp error ${e.providerCode}${e.providerSubcode ? `/${e.providerSubcode}` : ''}। নম্বর, approved template ও token permission যাচাই করতে হবে।` : `সমস্যার কোড: ${e.message || 'unknown_error'}। এই কোডটি দেখে সার্ভারের নির্দিষ্ট ত্রুটি ঠিক করা যাবে।`));
+      setNotice(t(messages[e.message] || (e.providerCode ? `Meta WhatsApp error ${e.providerCode}${e.providerSubcode ? `/${e.providerSubcode}` : ''}. Check the phone number, approved template, and token permissions.` : `Error code: ${e.message || 'unknown_error'}. Use this code to investigate the server issue.`),language));
     } finally { setOtpBusy(false); }
   };
 
   const verifyOtp = async () => {
+    if (authMode === 'signup' && signupName.trim().length < 2) { setNotice(t('Enter your full name (at least 2 characters).',language)); return; }
     if (!challengeId || !/^[0-9]{6}$/.test(otp)) {
-      setNotice('WhatsApp-এ পাওয়া ৬ সংখ্যার OTP লিখুন।');
+      setNotice(t('Enter the 6-digit OTP received on WhatsApp.',language));
       return;
     }
     setOtpBusy(true); setNotice('');
@@ -92,85 +120,91 @@ function App() {
       const res = await fetch(apiBase + '/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ challengeId, otp, role: roleCodes[loginRole] })
+        body: JSON.stringify({ challengeId, otp, mode: authMode, ...(authMode === 'signup' ? { name: signupName.trim() } : {}) })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'verification_failed');
+      if (authMode === 'signup' && data.accountCreated) {
+        setAuthMode('login');
+        setOtpSent(false);
+        setOtp('');
+        setChallengeId('');
+        setSignupName('');
+        setNotice(t('Account created successfully. Please Login with your WhatsApp number.',language));
+        return;
+      }
       if (!data.accessToken || !data.user) throw new Error('invalid_session_response');
-      const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: data.user };
+      // Normalise the server role before portal checks. Some API responses may
+      // serialise enum values with different casing; OWNER/MANAGER/STAFF must
+      // all resolve to the Staff workspace without weakening role allowlists.
+      const accountRole = String(data.user.role || '').trim().toUpperCase();
+      const requestedPortal = String(authPortal || 'Patient').trim();
+      const allowed = requestedPortal === 'Staff' ? ['STAFF','MANAGER','OWNER'] : requestedPortal === 'Doctor' ? ['DOCTOR'] : ['PATIENT'];
+      if (!allowed.includes(accountRole)) throw new Error('wrong_portal');
+      const normalisedUser = { ...data.user, role: accountRole };
+      const nextSession = { accessToken: data.accessToken, expiresAt: data.expiresAt, user: normalisedUser };
       sessionStorage.setItem('docbharat_session', JSON.stringify(nextSession));
       setSession(nextSession);
-      const actualPortal = roleLabels[data.user.role] || loginRole;
+      const actualPortal = roleLabels[accountRole] || 'Patient';
       setPortal(actualPortal);
-      setPage('Overview');
+      setPage(pendingDoctorJoin && actualPortal === 'Patient' ? 'Doctor application portal' : 'Overview');
+      setPendingDoctorJoin(false);
       setShowLogin(false);
-      setNotice('WhatsApp OTP যাচাই হয়েছে। নিরাপদে লগইন সম্পন্ন হয়েছে।');
+      setNotice(t('WhatsApp OTP verified. You are securely signed in.',language));
     } catch (e) {
       const messages = {
-        incorrect_code: 'OTP ভুল হয়েছে। আবার যাচাই করুন।',
-        code_expired_or_invalid: 'OTP-এর মেয়াদ শেষ। নতুন OTP নিন।',
-        too_many_attempts: 'অনেকবার ভুল চেষ্টা হয়েছে। নতুন OTP নিন।',
-        account_not_found: 'এই নম্বরে এই Portal-এর অনুমোদিত অ্যাকাউন্ট নেই।',
-        wrong_portal: 'এই নম্বরটি অন্য Portal-এ নিবন্ধিত। সঠিক Portal নির্বাচন করুন।'
+        incorrect_code: 'Incorrect OTP. Please try again.',
+        code_expired_or_invalid: 'The OTP has expired. Request a new one.',
+        too_many_attempts: 'Too many incorrect attempts. Request a new OTP.',
+        account_not_found: 'No account exists with this number. Please Sign Up first.',
+        account_already_exists: 'An account already exists with this number. Please Login.',
+        wrong_portal: 'This number is registered on another portal. Select the correct portal.',
+        name_required: 'Enter your full name (at least 2 characters) to create an account.'
       };
-      setNotice(messages[e.message] || 'OTP যাচাই করা যায়নি। আবার চেষ্টা করুন।');
+      setNotice(t(messages[e.message] || 'OTP verification failed. Please try again.',language));
     } finally { setOtpBusy(false); }
   };
 
-  if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">SECURE WHATSAPP SIGN-IN</div><h1>Good care starts with a secure connection.</h1><p className="auth-lead">আপনার WhatsApp নম্বরে OTP নিয়ে DocBharat অ্যাকাউন্টে নিরাপদে প্রবেশ করুন।</p><div className="auth-benefits"><div><span><Stethoscope size={18}/></span><p><b>Verified healthcare accounts</b><small>অনুমোদিত Doctor ও Team অ্যাকাউন্টে আলাদা প্রবেশাধিকার।</small></p></div><div><span><CalendarDays size={18}/></span><p><b>One-time verification</b><small>OTP ৫ মিনিটে শেষ হবে এবং একবারই ব্যবহার করা যাবে।</small></p></div><div><span><ShieldCheck size={18}/></span><p><b>Privacy first</b><small>আপনার OTP কাউকে জানাবেন না।</small></p></div></div><div className="auth-footnote">Built for patients, doctors and care teams across India.</div></section>
-    <div className="auth-card">
-      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:28}}>
-        <div style={{width:48,height:48,borderRadius:15,background:'#e2f6f0',color:'#119b79',display:'grid',placeItems:'center'}}><HeartPulse size={27}/></div>
-        <div><div style={{fontSize:25,fontWeight:800,color:'#163b4a'}}>DocBharat</div><div style={{fontSize:10,letterSpacing:2,color:'#6c8b91',fontWeight:700}}>CARE CONNECTED</div></div>
-      </div>
-      <div style={{fontSize:12,fontWeight:800,letterSpacing:1.5,color:'#159b7b'}}>WHATSAPP OTP LOGIN</div>
-      <h1 style={{fontSize:29,lineHeight:1.2,color:'#173b49',margin:'10px 0 8px'}}>আপনার অ্যাকাউন্টে প্রবেশ করুন</h1>
-      <p style={{color:'#71858d',fontSize:14,margin:'0 0 22px'}}>শুধু WhatsApp OTP। Email বা SMS OTP ব্যবহার করা হবে না।</p>
-      <label style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:9}}>আপনার Portal নির্বাচন করুন</label>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginBottom:18}}>
-        {Object.keys(roleCodes).map(role=><button key={role} type="button" onClick={()=>setLoginRole(role)} style={{padding:'12px 10px',borderRadius:11,border:loginRole===role?'2px solid #159b7b':'1px solid #dce8e8',background:loginRole===role?'#eaf8f3':'#fff',color:loginRole===role?'#087b62':'#526b73',fontWeight:700,cursor:'pointer'}}>{role}</button>)}
-      </div>
-      <label htmlFor="docbharat-whatsapp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>WhatsApp মোবাইল নম্বর</label>
-      <input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="+91 98765 43210" disabled={otpSent} style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:15,marginBottom:14}}/>
-      {otpSent&&<><label htmlFor="docbharat-otp" style={{display:'block',fontSize:13,fontWeight:700,color:'#38545d',marginBottom:8}}>৬ সংখ্যার OTP</label><input id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••" style={{width:'100%',boxSizing:'border-box',height:48,border:'1px solid #dce8e8',borderRadius:11,padding:'0 13px',fontSize:20,letterSpacing:8,marginBottom:14}}/></>}
-      {!otpSent?<button type="button" disabled={otpBusy} onClick={requestOtp} style={{width:'100%',height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:otpBusy?'wait':'pointer',opacity:otpBusy ? 0.7 : 1}}>{otpBusy?'OTP পাঠানো হচ্ছে…':'WhatsApp OTP পাঠান'}</button>:<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:9}}><button type="button" disabled={otpBusy} onClick={verifyOtp} style={{height:48,border:0,borderRadius:11,background:'#119b79',color:'#fff',fontSize:14,fontWeight:800,cursor:'pointer'}}>{otpBusy?'যাচাই হচ্ছে…':'OTP যাচাই ও Login'}</button><button type="button" disabled={otpBusy} onClick={requestOtp} style={{height:48,border:'1px solid #dce8e8',borderRadius:11,background:'#fff',color:'#315b66',fontSize:13,fontWeight:700,cursor:'pointer'}}>আবার OTP নিন</button></div>}
-      {notice&&<p role="status" aria-live="polite" style={{color:'#a34f20',fontSize:13,marginBottom:0,marginTop:14}}>{notice}</p>}
-      <button type="button" onClick={()=>{setShowLogin(false);setPage('Home');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}} style={{width:'100%',border:0,background:'transparent',color:'#078b83',fontSize:12,fontWeight:700,cursor:'pointer',marginTop:14}}>← Back to DocBharat home</button>
-      <div style={{textAlign:'center',fontSize:11,color:'#91a2a6',marginTop:12}}>© 2026 DocBharat · Your health, your privacy</div>
+  if (showLogin) return <div className="auth-page"><div className="auth-layout"><section className="auth-story"><div className="auth-brand"><span><HeartPulse size={28}/></span><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div><div className="auth-kicker">{t("YOUR HEALTHCARE, ONE CONNECTION AWAY",language)}</div><h1>{t("Trusted care begins with a simpler sign-in.",language)}</h1><p className="auth-lead">{t("Create your DocBharat account or sign in securely using your WhatsApp number.",language)}</p><div className="auth-benefits"><div><span><ShieldCheck size={18}/></span><p><b>{t("Secure WhatsApp verification",language)}</b><small>{t("We will verify your identity by sending an OTP to your number.",language)}</small></p></div><div><span><Stethoscope size={18}/></span><p><b>{t("One account, the right portal",language)}</b><small>{t("Your authorised account will open the Patient, Doctor, or Staff portal.",language)}</small></p></div><div><span><HeartPulse size={18}/></span><p><b>{t("Care that stays connected",language)}</b><small>{t("New accounts start as Patient. You can apply to become a Doctor.",language)}</small></p></div></div><div className="auth-footnote">DocBharat · Healthcare access made simpler</div></section>
+    <div className="auth-card"><label className="auth-language language-picker"><Languages size={16}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="auth-card-brand"><div className="auth-card-logo"><HeartPulse size={25}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div></div>
+      <div className="auth-eyebrow">{t("WELCOME TO DOCBHARAT",language)}</div>
+      <h1>{authPortal === 'Staff' ? t('Staff Portal Login',language) : authPortal === 'Doctor' ? t('Doctor Portal Login',language) : t(authMode === 'login' ? 'Welcome back' : 'Create your account',language)}</h1>
+      <p className="auth-description">{authPortal === 'Staff' ? t('Owner, Manager and authorised Staff can sign in here using WhatsApp OTP.',language) : authPortal === 'Doctor' ? t('Sign in with your approved Doctor account using WhatsApp OTP.',language) : authMode === 'login' ? t('Sign in securely using your WhatsApp number.',language) : t('Enter the details below to create a new Patient account.',language)}</p>
+      {authPortal === 'Patient' && <div className="auth-tabs" role="tablist" aria-label="Account access">
+        <button type="button" role="tab" aria-selected={authMode === 'login'} className={authMode === 'login' ? 'active' : ''} onClick={()=>{setAuthMode('login');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("Login",language)}</button>
+        <button type="button" role="tab" aria-selected={authMode === 'signup'} className={authMode === 'signup' ? 'active' : ''} onClick={()=>{setAuthMode('signup');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("Sign Up",language)}</button>
+      </div>}
+      {authMode === 'signup' && <label className="auth-field"><span>{t("Your full name",language)}</span><input type="text" autoComplete="name" value={signupName} onChange={e=>setSignupName(e.target.value)} placeholder={t("Example: Rahul Sharma",language)} disabled={otpSent}/></label>}
+      <label className="auth-field"><span>{t("WhatsApp mobile number",language)}</span><div className="auth-phone-input"><span className="auth-country">🇮🇳 +91</span><input id="docbharat-whatsapp" type="tel" inputMode="tel" autoComplete="tel-national" value={loginContact} onChange={e=>setLoginContact(e.target.value)} placeholder="98765 43210" disabled={otpSent}/></div></label>
+      {otpSent && <label className="auth-field"><span>{t("6-digit OTP",language)}</span><input className="auth-otp-input" id="docbharat-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="••••••"/></label>}
+      <div className="auth-helper"><ShieldCheck size={14}/><span>{t("WhatsApp OTP only · No email or SMS OTP",language)}</span></div>
+      {!otpSent ? <button className="auth-submit" type="button" disabled={otpBusy || (authMode === 'signup' && signupName.trim().length < 2)} onClick={requestOtp}>{otpBusy ? t('Sending OTP…',language) : authMode === 'signup' ? t('Create account with OTP',language) : t('Send WhatsApp OTP',language)} <ArrowRight size={17}/></button> : <div className="auth-submit-row"><button className="auth-submit" type="button" disabled={otpBusy} onClick={verifyOtp}>{otpBusy ? t('Verifying…',language) : authMode === 'signup' ? t('Verify & Create Account',language) : t('Verify & Login',language)} <ArrowRight size={17}/></button><button className="auth-resend" type="button" disabled={otpBusy} onClick={requestOtp}>{t("Resend OTP",language)}</button></div>}
+      {notice && <p className="auth-message" role="status" aria-live="polite">{notice}</p>}
+      <p className="auth-terms">{t("By continuing, you agree to DocBharat's Terms of Service and Privacy Policy. Never share your OTP.",language)}</p>
+      <button type="button" className="auth-back" onClick={()=>{setShowLogin(false);setPage('Home');setAuthPortal('Patient');setAuthMode('login');setOtpSent(false);setOtp('');setChallengeId('');setNotice('')}}>{t("← Back to DocBharat home",language)}</button>
     </div>
-  </div>
-</div>;
+  </div></div>;
 
-  if (!showLogin && page === 'Home') return <PublicHome doctors={doctors} onPortal={(role) => { setLoginRole(role); setShowLogin(true); }} />;
+  if (!showLogin && page === 'Home') return <PublicHome language={language} onLanguageChange={changeLanguage} doctors={[]} onPortal={(target='Patient', intent=null) => { setPendingDoctorJoin(intent === 'doctor-join'); const selectedPortal = intent === 'doctor-join' ? 'Patient' : target; setAuthPortal(selectedPortal); setAuthMode(selectedPortal === 'Patient' && intent !== 'doctor-join' ? 'signup' : 'login'); setOtpSent(false); setOtp(''); setChallengeId(''); setShowLogin(true); }} />;
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileOpen ? 'open' : ''}`}>
       <div className="brand"><div className="brand-mark"><HeartPulse size={23}/></div><div><b>DocBharat</b><small>CARE CONNECTED</small></div><button className="close-mobile" onClick={()=>setMobileOpen(false)}><X/></button></div>
-      <div className="portal-label">WORKSPACE</div>
-      <div className="portal-switch">
-        <span className="avatar-small">{portal === 'Patient' ? 'P' : portal === 'Doctor' ? 'D' : portal === 'Staff' ? 'S' : portal === 'Manager' ? 'M' : 'O'}</span>
-        <select value={portal} onChange={e=>choosePortal(e.target.value)} aria-label="Choose portal">
-          {Object.keys(portalInfo).map(p=><option key={p}>{p}</option>)}
-        </select><ChevronDown size={15}/>
-      </div>
-      <div className="portal-label nav-label">MENU</div>
-      <nav>{portalInfo[portal].items.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item);setMobileOpen(false);setNotice('')}}>
+      <div className="portal-label">{t('Workspace',language).toUpperCase()}</div>
+      <div className="portal-switch"><span className="avatar-small">{portal[0]}</span><span className="portal-current">{t(portal,language)} Portal</span><ShieldCheck size={15}/></div>
+      <div className="portal-label nav-label">{t('MENU',language)}</div>
+      <nav>{navItems.map((item,i)=><button key={item} className={`nav-item ${page===item?'active':''}`} onClick={()=>{setPage(item === 'Join as a Doctor' ? 'Doctor application portal' : item);setMobileOpen(false);setNotice('')}}>
         {i===0?<LayoutDashboard/>:item.toLowerCase().includes('doctor')?<Stethoscope/>:item.toLowerCase().includes('appointment')||item.toLowerCase().includes('booking')?<CalendarDays/>:item.toLowerCase().includes('record')||item.toLowerCase().includes('prescription')?<FileHeart/>:item.toLowerCase().includes('payment')||item.toLowerCase().includes('earning')||item.toLowerCase().includes('commission')?<Wallet/>:item.toLowerCase().includes('staff')||item.toLowerCase().includes('user')||item.toLowerCase().includes('patient')?<Users/>:item.toLowerCase().includes('task')||item.toLowerCase().includes('attendance')?<ClipboardList/>:item.toLowerCase().includes('setting')?<Settings/>:<Activity/>}
-        <span>{item}</span>{item==='My appointments'&&<i className="nav-count">2</i>}
+        <span>{t(item,language)}</span>
       </button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setNotice('আপনি নিরাপদে Sign out করেছেন।')}}><LogOut/><span>Sign out</span></button></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>{t('Your care matters',language)}</b><p>{t('Keep your health information private and in your control.',language)}</p></div><button className="nav-item" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setNotice(t('You have been signed out securely.',language))}}><LogOut/><span>{t('Sign out',language)}</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{session?.user?.name || session?.user?.phone || portal}</b><small>{portal} portal</small></div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">{t('Workspace',language)} <span>/</span> <b>{t(page,language)}</b></div><div className="top-actions"><label className="language-picker"><Languages size={17}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button className="icon-button" type="button" disabled aria-label="Notifications unavailable"><Bell/><i/></button><button className="profile profile-toggle" type="button" aria-label="Show account phone number" aria-expanded={showProfilePhone} onClick={()=>setShowProfilePhone(value=>!value)}><div className="profile-avatar">{(session?.user?.name || portal)[0].toUpperCase()}</div><div><b>{showProfilePhone ? (session?.user?.phone || session?.user?.contact || "Phone number unavailable") : (session?.user?.name || portal)}</b><small>{showProfilePhone ? t("WhatsApp number · Click to show name",language) : t(portal,language) + " portal · Click to show number"}</small></div><ChevronDown size={15}/></button></div></header>
       <div className="content">
-        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, আপনার স্বাস্থ্যসেবায়':'Good day, '+(portal==='Patient'?'Priya':portal==='Owner Admin'?'there':portal)) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Appointments':'Overview');action('This is a demo interface. Connect backend services to enable live actions.')}}><Plus size={17}/>{portal==='Patient'?'Book an appointment':portal==='Doctor'?'View schedule':'Quick action'}</button></section>
+        <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page === 'Overview' ? t('Good day, ', language) + (session?.user?.name || t(portal, language)) : t(page, language)}</h1><p>{portalInfo[portal].subtitle}</p></div>{portal !== 'Staff' && <div className="welcome-actions">{portal === 'Patient' && <button className="secondary-btn" type="button" onClick={()=>{setPage('Doctor application portal');setNotice('')}}><Stethoscope size={17}/>Join as a Doctor</button>}<button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':'Appointments');setNotice('')}}><Plus size={17}/>{portal==='Patient'?'Find a doctor':'View appointments'}</button></div>}</section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
-        {page==='Find a doctor'?<>
-          <section className="hero"><div className="hero-copy"><span className="hero-tag"><HeartPulse size={14}/> HEALTHCARE, MADE EASIER</span><h2>Better health starts<br/>with the right doctor.</h2><p>Find trusted specialists, book appointments and get care from wherever you are.</p><div className="searchbar"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setSearch(query)} placeholder="Search doctor, speciality or clinic"/><button onClick={()=>setSearch(query)}>Search</button></div><div className="hero-points"><span><CheckCircle2/> Verified doctors</span><span><CheckCircle2/> Easy appointments</span><span><CheckCircle2/> Online consultations</span></div></div><div className="hero-art"><div className="art-circle"><div className="doctor-illustration"><Stethoscope size={62}/><span>+</span></div></div><div className="float-card top"><ShieldCheck/><div><b>Verified care</b><small>Trusted professionals</small></div></div><div className="float-card bottom"><Video/><div><b>Online consultation</b><small>Care from home</small></div></div></div></section>
-          <section className="stats-grid"><Stat icon={<CalendarDays/>} label="Upcoming appointments" value="2" note="Next: Tomorrow, 10:30 AM"/><Stat icon={<FileHeart/>} label="Medical records" value="8" note="Your health history"/><Stat icon={<HeartPulse/>} label="Health profile" value="Complete" note="Profile is up to date"/></section>
-          <section className="section-head"><div><h2>Find your specialist</h2><p>Connect with experienced and verified doctors</p></div><button className="text-btn" onClick={()=>{setPage('Find a doctor');setSearch('')}}>View all doctors <ArrowRight size={16}/></button></section>
-          <div className="doctor-grid">{filtered.map(d=><DoctorCard key={d.name} doctor={d} onBook={()=>{setSelectedDoctor(d);setShowBooking(true);setBooked(false)}}/>)}</div>
-        </>:<RoleDashboard portal={portal} page={page} onAction={action} onNavigate={setPage}/>}
+        {page==='Users & roles' ? <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">SECURE STAFF ACCESS</span><h2>Users & roles</h2><p>Invite authorised team members. They must verify the invited WhatsApp number before activation.</p></div><Users/></div><form className="staff-invite-form" onSubmit={async e=>{e.preventDefault();setStaffInviteNotice('');const phone=staffInvitePhone.replace(/[\s()-]/g,'');if(!/^([6-9]\d{9}|\+91[6-9]\d{9})$/.test(phone)){setStaffInviteNotice('Enter a valid Indian WhatsApp number.');return;}if(staffRole!=='OWNER'&&staffInviteRole!=='STAFF'){setStaffInviteNotice('Managers can invite Staff only.');return;}setStaffInviteBusy(true);try{const res=await fetch(apiBase+'/staff/invitations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.accessToken},body:JSON.stringify({name:staffInviteName.trim(),phone:phone.startsWith('+91')?phone:'+91'+phone,role:staffInviteRole})});const data=await res.json();if(!res.ok)throw new Error(data.error||'invite_failed');setStaffInviteNotice('Invitation created. Ask the team member to verify this WhatsApp number to activate their account.');setStaffInviteName('');setStaffInvitePhone('');}catch(err){if(err.message==='account_already_exists'){try{const roleRes=await fetch(apiBase+'/staff/users/role-change/request',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.accessToken},body:JSON.stringify({phone:phone.startsWith('+91')?phone:'+91'+phone,role:staffInviteRole})});const roleData=await roleRes.json();if(!roleRes.ok)throw new Error(roleData.error||'role_change_failed');setStaffRoleChallenge(roleData.challengeId);setStaffInviteNotice('এই নম্বরে আগে থেকেই Patient account আছে। Account-এর WhatsApp নম্বরে OTP পাঠানো হয়েছে। OTP যাচাই করলে একই account-এর role পরিবর্তন হবে।');}catch(roleErr){const messages={role_change_not_allowed:'এই নম্বরটি Patient account নয়; শুধু Patient account-এর role পরিবর্তন করা যাবে।',account_not_found:'এই নম্বরে account পাওয়া যায়নি।',account_disabled:'এই account নিষ্ক্রিয়।',please_wait_before_resending:'নতুন OTP পাঠানোর আগে ৬০ সেকেন্ড অপেক্ষা করুন।',forbidden:'এই role দেওয়ার অনুমতি আপনার নেই।'};setStaffInviteNotice(messages[roleErr.message]||'Role পরিবর্তনের OTP পাঠানো যায়নি। আবার চেষ্টা করুন।');}}else{setStaffInviteNotice(err.message==='forbidden'?'You do not have permission for this role.':err.message==='invitation_exists'?'An active invitation already exists for this number.':'Invitation could not be created. Please try again.');}}finally{setStaffInviteBusy(false);}}}><label>Full name</label><input value={staffInviteName} onChange={e=>setStaffInviteName(e.target.value)} required minLength={2} maxLength={100} placeholder="Staff member name"/><label>WhatsApp number</label><input value={staffInvitePhone} onChange={e=>setStaffInvitePhone(e.target.value)} required inputMode="tel" placeholder="+91 98765 43210"/><label>Assign role</label><select value={staffInviteRole} onChange={e=>setStaffInviteRole(e.target.value)}><option value="STAFF">Staff</option>{staffRole==='OWNER'&&<option value="MANAGER">Manager</option>}</select><button className="primary-btn" disabled={staffInviteBusy} type="submit">{staffInviteBusy?'Creating…':'Create invitation'}</button>{staffInviteNotice&&<p role="status">{staffInviteNotice}</p>}{staffRoleChallenge&&<div className="staff-role-otp"><label>WhatsApp OTP</label><input value={staffRoleOtp} onChange={e=>setStaffRoleOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" maxLength={6} placeholder="6-digit OTP"/><button className="primary-btn" type="button" disabled={staffInviteBusy||staffRoleOtp.length!==6} onClick={async()=>{setStaffInviteBusy(true);try{const phone=staffInvitePhone.replace(/[\s()-]/g,'');const res=await fetch(apiBase+'/staff/users/role-change/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.accessToken},body:JSON.stringify({challengeId:staffRoleChallenge,otp:staffRoleOtp,phone:phone.startsWith('+91')?phone:'+91'+phone,role:staffInviteRole})});const data=await res.json();if(!res.ok)throw new Error(data.error||'role_change_failed');setStaffInviteNotice('WhatsApp OTP verified. Existing Patient account role changed successfully.');setStaffInvitePhone('');setStaffInviteName('');setStaffRoleOtp('');setStaffRoleChallenge('');}catch(err){const messages={incorrect_code:'OTP ভুল। আবার চেষ্টা করুন।',code_expired_or_invalid:'OTP মেয়াদ শেষ বা ভুল। নতুন OTP নিন।',too_many_attempts:'অনেকবার ভুল OTP দেওয়া হয়েছে। নতুন OTP নিন।',role_change_not_allowed:'এই account-এর role পরিবর্তন করা যাবে না।'};setStaffInviteNotice(messages[err.message]||'Role পরিবর্তন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।');}finally{setStaffInviteBusy(false);}}}>Verify OTP & change role</button></div>}</form><StaffDirectory key={staffInviteNotice} apiBase={apiBase} accessToken={session.accessToken} role={staffRole} language={language}/><div className="portal-data-note"><ShieldCheck/><div><b>Role permissions</b><p>Only Owner can invite Managers. Owner and Manager can invite Staff. Staff cannot create invitations. Activation must be verified by WhatsApp OTP.</p></div></div></section> : page==='Attendance' ? <StaffAttendance apiBase={apiBase} accessToken={session.accessToken} role={staffRole} language={language}/> : page==='Doctor application portal' ? <DoctorJoining role={staffRole} language={language} onBack={()=>setPage('Overview')} apiBase={apiBase} accessToken={session.accessToken}/> : (page==='Doctor joining requests'||page==='Doctor verification') ? <DoctorJoining role={staffRole} language={language} apiBase={apiBase} accessToken={session.accessToken}/> : <PortalWorkspace portal={portal} role={staffRole} page={page} session={session} apiBase={apiBase} language={language} onNavigate={setPage} onAction={action}/>}
         <footer><span>© 2026 DocBharat</span><span><ShieldCheck size={14}/> Your health information deserves privacy</span><span>Help · Privacy · Terms</span></footer>
       </div>
     </main>
@@ -178,6 +212,26 @@ function App() {
   </div>;
 }
 
+
+function StaffDirectory({apiBase,accessToken,role,language}){
+ const [members,setMembers]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState('');
+ const tx=(en,bn,hi)=>t(en,language);
+ const load=async()=>{setLoading(true);try{const r=await fetch(apiBase+'/staff/users',{headers:{Authorization:'Bearer '+accessToken}});const d=await r.json();if(!r.ok)throw new Error(d.error||'load_failed');setMembers(d.users||[]);setError('');}catch(e){setError(tx('Could not load the team list.','দলের তালিকা লোড করা যায়নি।','टीम सूची लोड नहीं हो सकी।'));}finally{setLoading(false)}};
+ useEffect(()=>{load()},[apiBase,accessToken,language]);
+ const canManage=m=>role==='OWNER'?['MANAGER','STAFF'].includes(m.role):role==='MANAGER'&&m.role==='STAFF';
+ const deactivate=async m=>{if(!canManage(m)||!m.is_active)return;const ok=window.confirm(tx('Deactivate this account? Login will stop; existing history will remain.','এই অ্যাকাউন্ট নিষ্ক্রিয় করবেন? লগইন বন্ধ হবে, পুরোনো ইতিহাস থাকবে।','इस खाते को निष्क्रिय करें? लॉगिन बंद होगा; पुराना रिकॉर्ड सुरक्षित रहेगा।'));if(!ok)return;setBusy(m.id);setError('');try{const r=await fetch(apiBase+'/staff/users/'+encodeURIComponent(m.id)+'/deactivate',{method:'POST',headers:{Authorization:'Bearer '+accessToken}});const d=await r.json();if(!r.ok)throw new Error(d.error||'deactivate_failed');await load();}catch(e){setError(e.message==='forbidden'?tx('You cannot manage this team member.','এই সদস্যকে পরিচালনা করার অনুমতি নেই।','आप इस सदस्य को प्रबंधित नहीं कर सकते।'):tx('Account could not be deactivated.','অ্যাকাউন্ট নিষ্ক্রিয় করা যায়নি।','खाता निष्क्रिय नहीं किया जा सका।'));}finally{setBusy('')}};
+ const remove=async m=>{if(!canManage(m)||m.is_active)return;const ok=window.confirm(tx('Permanently delete this inactive account? If any booking, attendance, payment or other history is linked, deletion will be blocked.','এই নিষ্ক্রিয় অ্যাকাউন্ট স্থায়ীভাবে মুছবেন? Booking, Attendance, Payment বা অন্য ইতিহাস যুক্ত থাকলে Delete বন্ধ থাকবে।','इस निष्क्रिय खाते को स्थायी रूप से हटाएँ? बुकिंग, उपस्थिति, भुगतान या अन्य इतिहास जुड़ा होने पर हटाना रोक दिया जाएगा।'));if(!ok)return;setBusy(m.id);setError('');try{const r=await fetch(apiBase+'/staff/users/'+encodeURIComponent(m.id)+'/delete',{method:'DELETE',headers:{Authorization:'Bearer '+accessToken}});const d=await r.json();if(!r.ok)throw new Error(d.error||'delete_failed');await load();}catch(e){const msg=e.message==='delete_blocked_history'?tx('Delete blocked: this account has linked history. The account remains inactive and records are preserved.','Delete বন্ধ: এই অ্যাকাউন্টের সঙ্গে ইতিহাস যুক্ত আছে। অ্যাকাউন্ট নিষ্ক্রিয় থাকবে, রেকর্ড সংরক্ষিত থাকবে।','हटाना रोका गया: खाते से पुराना रिकॉर्ड जुड़ा है। खाता निष्क्रिय रहेगा और रिकॉर्ड सुरक्षित रहेंगे।'):tx('Account could not be deleted.','অ্যাকাউন্ট Delete করা যায়নি।','खाता हटाया नहीं जा सका।');setError(msg);}finally{setBusy('')}};
+ return <section className="workspace-panel" style={{marginTop:18}}><div className="workspace-heading"><div><span className="eyebrow">{tx('TEAM ACCESS','দলের অ্যাক্সেস','टीम एक्सेस')}</span><h2>{tx('Managers & Staff','Manager ও Staff','Manager और Staff')}</h2><p>{tx('Owner manages all Managers and Staff. A Manager can manage only Staff assigned to them. Linked history is always protected.','Owner সব Manager ও Staff পরিচালনা করবেন। Manager শুধু নিজের অধীনে থাকা Staff পরিচালনা করবেন। পুরোনো ইতিহাস সুরক্ষিত থাকবে।','Owner सभी Managers और Staff को प्रबंधित कर सकते हैं। Manager केवल अपने assigned Staff को प्रबंधित कर सकते हैं। इतिहास सुरक्षित रहेगा।')}</p></div><Users/></div>{error&&<p role="alert">{error}</p>}{loading?<p>{tx('Loading team members…','দলের সদস্যদের তালিকা লোড হচ্ছে…','टीम सदस्य लोड हो रहे हैं…')}</p>:members.length?<div className="staff-member-list">{members.map(m=><div key={m.id} className="staff-member-row"><div><b>{m.name||tx('Name not provided','নাম দেওয়া হয়নি','नाम उपलब्ध नहीं')}</b><small>{m.phone||tx('Phone number unavailable','ফোন নম্বর পাওয়া যায়নি','फ़ोन नंबर उपलब्ध नहीं')}</small></div><span className="staff-role-pill">{m.role==='MANAGER'?'Manager':'Staff'}</span><small>{m.is_active?tx('Active','সক্রিয়','सक्रिय'):tx('Inactive','নিষ্ক্রিয়','निष्क्रिय')}</small>{canManage(m)&&m.is_active&&<button type="button" className="secondary-button" disabled={busy===m.id} onClick={()=>deactivate(m)}>{busy===m.id?tx('Please wait…','অপেক্ষা করুন…','कृपया प्रतीक्षा करें…'):tx('Deactivate','নিষ্ক্রিয় করুন','निष्क्रिय करें')}</button>}{canManage(m)&&!m.is_active&&<button type="button" className="secondary-button" disabled={busy===m.id} onClick={()=>remove(m)}>{busy===m.id?tx('Please wait…','অপেক্ষা করুন…','कृपया प्रतीक्षा करें…'):tx('Delete','মুছে ফেলুন','हटाएँ')}</button>}</div>)}</div>:<div className="portal-empty-state"><b>{tx('No Managers or Staff found','কোনো Manager বা Staff পাওয়া যায়নি','कोई Manager या Staff नहीं मिला')}</b><p>{tx('Invited team members appear here after verifying their WhatsApp OTP.','WhatsApp OTP যাচাই হলে আমন্ত্রিত সদস্যরা এখানে দেখা যাবে।','WhatsApp OTP सत्यापित होने के बाद आमंत्रित सदस्य यहाँ दिखाई देंगे।')}</p></div>}</section>;
+}
+function StaffAttendance({apiBase,accessToken,role,language}){
+  const [date,setDate]=useState(new Date().toISOString().slice(0,10)),[rows,setRows]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState('');
+  const tx=(en)=>t(en,language);
+  const statusLabel=(status)=>({PRESENT:tx('Present','Present','उपस्थित'),ABSENT:tx('Absent','Absent','अनुपस्थित'),LEAVE:tx('Leave','Leave','छुट्टी'),HALF_DAY:tx('Half day','Half day','आधा दिन')}[status]||tx('Not marked','Not marked','चिह्नित नहीं'));
+  const load=async()=>{setLoading(true);setError('');try{const r=await fetch(apiBase+'/staff/attendance?date='+encodeURIComponent(date),{headers:{Authorization:'Bearer '+accessToken}});const d=await r.json();if(!r.ok)throw new Error(d.error||'load_failed');setRows((d.attendance||[]).map(x=>({...x,status:x.record?.status||''})));}catch(e){setError(tx('Could not load the attendance list.','Could not load the attendance list.','उपस्थिति सूची लोड नहीं हो सकी।'));}finally{setLoading(false)}};
+  useEffect(()=>{load()},[apiBase,accessToken,date,language]);
+  const save=async(item)=>{if(!item.status)return;setBusy(item.userId);setError('');try{const r=await fetch(apiBase+'/staff/attendance',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+accessToken},body:JSON.stringify({userId:item.userId,date,status:item.status})});const d=await r.json();if(!r.ok)throw new Error(d.error||'save_failed');setRows(old=>old.map(x=>x.userId===item.userId?{...x,record:d.record}:x));}catch(e){setError(tx('Could not save attendance. Please try again.','Could not save attendance. Please try again.','उपस्थिति सेव नहीं हो सकी। कृपया फिर से प्रयास करें।'));}finally{setBusy('')}};
+  return <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{tx('STAFF ROSTER','STAFF ROSTER','स्टाफ सूची')}</span><h2>{tx('Attendance','Attendance','उपस्थिति')}</h2><p>{tx('The list is generated from active Manager and Staff accounts.','The list is generated from active Manager and Staff accounts.','यह सूची सक्रिय Manager और Staff खातों से बनती है।')}</p></div><ClipboardList/></div><label htmlFor="staff-attendance-date">{tx('Date','Date','तारीख')}</label><input id="staff-attendance-date" type="date" value={date} onChange={e=>setDate(e.target.value)}/>{error&&<p role="alert">{error}</p>}{loading?<p>{tx('Loading attendance…','Attendance তালিকা লোড হচ্ছে…','उपस्थिति लोड हो रही है…')}</p>:rows.length?<div className="staff-member-list">{rows.map(item=><div key={item.userId} className="staff-attendance-row"><div className="staff-attendance-person"><b>{item.name||tx('Name not provided','Name not provided','नाम उपलब्ध नहीं')}</b><small>{item.role==='MANAGER'?t('Manager',language):t('Staff',language)} · {item.phone||''}</small></div>{role==='STAFF'?<span>{item.record?.status?statusLabel(item.record.status):tx("Today's attendance has not been marked yet","Today's attendance has not been marked yet",'आज की उपस्थिति अभी दर्ज नहीं हुई है')}</span>:<><select aria-label={tx('Attendance status for ','Attendance status for ','के लिए उपस्थिति स्थिति ')+item.name} value={item.status} onChange={e=>setRows(old=>old.map(x=>x.userId===item.userId?{...x,status:e.target.value}:x))}><option value="">{tx('Not marked','Not marked','चिह्नित नहीं')}</option><option value="PRESENT">{statusLabel('PRESENT')}</option><option value="ABSENT">{statusLabel('ABSENT')}</option><option value="LEAVE">{statusLabel('LEAVE')}</option><option value="HALF_DAY">{statusLabel('HALF_DAY')}</option></select><button className="primary-btn" disabled={!item.status||busy===item.userId} onClick={()=>save(item)}>{busy===item.userId?tx('Saving…','Saving…','सेव हो रहा है…'):tx('Save','Save','सेव करें')}</button></>}</div>)}</div>:<div className="portal-empty-state"><b>{tx('No active team members found','No active team members found','कोई सक्रिय टीम सदस्य नहीं मिला')}</b><p>{tx('Active Manager and Staff accounts will appear here automatically.','Active Manager and Staff accounts will appear here automatically.','Manager और Staff खाते सक्रिय होते ही यहाँ अपने आप दिखाई देंगे।')}</p></div>}</section>;
+}
 function Stat({icon,label,value,note}){return <div className="stat-card"><div className="stat-icon">{icon}</div><div className="stat-text"><small>{label}</small><b>{value}</b><span>{note}</span></div></div>}
 function DoctorCard({doctor,onBook}){return <article className="doctor-card"><div className="doctor-top"><div className={`doc-avatar ${doctor.color}`}>{doctor.initials}</div><span className="verified"><ShieldCheck size={13}/> Sample profile</span></div><h3>{doctor.name}</h3><p className="specialty">{doctor.specialty}</p><div className="doctor-meta"><span><Building2/>{doctor.hospital}</span><span><Clock3/>{doctor.exp}</span></div><div className="doctor-bottom"><div><span className="rating"><Star size={14} fill="currentColor"/>{doctor.rating}</span><b>{doctor.fee}</b><small> / consultation</small></div><button onClick={onBook}>Book now <ArrowRight size={15}/></button></div></article>}
 export default App;

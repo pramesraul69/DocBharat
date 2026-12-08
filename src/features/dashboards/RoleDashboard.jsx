@@ -1,192 +1,106 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import {
-  Activity, CalendarDays, Users, Video, Building2, ClipboardList, FileHeart,
-  ShieldCheck, Clock3, CheckCircle2, Stethoscope, Settings, ArrowRight,
-  MapPin, Search, Plus, Save, XCircle, Check, CalendarCheck, UserRound,
-  FileText, BriefcaseBusiness, Wallet, Filter, Download, ChevronRight,
-  Phone, Mail, MoreHorizontal, CircleAlert, TrendingUp, Clock, UserCheck
+  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Clock3,
+  FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video
 } from 'lucide-react';
+import { translate as t } from '../../i18n.js';
 
-const doctors = ['Dr. Ananya Sen', 'Dr. Rahul Mehta', 'Dr. Farah Khan', 'Dr. Arjun Das'];
-const seedAppointments = [
-  { id: 1, patient: 'Aarav Sharma', doctor: 'Dr. Ananya Sen', type: 'Chamber', place: 'City Heart Centre', date: '2026-12-05', time: '10:30 AM', status: 'Confirmed' },
-  { id: 2, patient: 'Diya Roy', doctor: 'Dr. Rahul Mehta', type: 'Video', place: 'Online consultation', date: '2026-12-05', time: '12:00 PM', status: 'Waiting' },
-  { id: 3, patient: 'Kabir Das', doctor: 'Dr. Farah Khan', type: 'Chamber', place: 'Little Steps Hospital', date: '2026-12-06', time: '04:30 PM', status: 'Confirmed' },
-  { id: 4, patient: 'Meera Das', doctor: 'Dr. Arjun Das', type: 'Video', place: 'Online consultation', date: '2026-12-06', time: '05:00 PM', status: 'Requested' }
+const patientModules = [
+  ['Find a doctor','Browse approved doctor profiles and available services.',Stethoscope],
+  ['My appointments','Your appointment requests, confirmed visits and waiting-list status.',CalendarDays],
+  ['My waitlist','Track your queue position and promotion status.',Clock3],
+  ['Medical records','Your securely stored medical documents and reports.',FileHeart],
+  ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList],
+  ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope],
+  ['My profile','View your registered account details.',Users]
 ];
-const portalData = {
-  Patient: { heading: 'Your health dashboard', description: 'Everything you need to manage your care, appointments and health records.', metrics: [['Upcoming visits','2','Your next appointments'],['Saved doctors','4','Your preferred specialists'],['Health records','8','Documents in your file'],['Prescriptions','3','Recent prescriptions']], actions: ['Book a chamber visit','Book a video consultation','View medical records','View prescriptions'] },
-  Doctor: { heading: 'Clinical dashboard', description: 'A clear view of your schedule, patient queue and clinical workload.', metrics: [["Today's appointments",'8','5 chamber · 3 video'],['Waiting patients','3','Require your attention'],['Video consultations','3','Scheduled today'],['Availability','Open','Next slot 4:30 PM']], actions: ['Manage chamber timings','Open appointment queue','Open video consultation room','Update doctor profile'] },
-  Manager: { heading: 'Regional operations dashboard', description: 'Coordinate doctors, patients and support teams across your assigned states and districts.', metrics: [['Doctors in territory','24','Across assigned districts'],['Bookings today','148','All consultation types'],['Staff assigned','18','Regional support team'],['Open support issues','9','3 need escalation']], actions: ['Manage district network','Monitor chamber bookings','Manage regional staff','Resolve support issues'] },
-  Staff: { heading: 'Care support workspace', description: 'Help doctors and patients with appointments, onboarding guidance and technical support.', metrics: [['Support requests','16','Patient and doctor queries'],['Doctor support requests','5','Need assistance'],['Tasks assigned','6','2 due today'],['Open escalations','2','Manager follow-up']], actions: ['Support a doctor','Help a patient','View shift tasks','Get help'] },
-  'Owner Admin': { heading: 'Platform overview', description: 'Monitor platform activity, access governance and operational performance.', metrics: [['Registered patients','12,840','Illustrative demo figure'],['Active doctors','486','18 reviews pending'],['Appointments','2,416','Chamber and video'],['Team members','132','Managers and staff']], actions: ['Manage users and roles','Verify doctor accounts','Monitor all bookings','Review reports and audit logs'] }
+const doctorModules = [
+  ['Appointments','Your real appointment schedule and patient queue.',CalendarDays],
+  ['My patients','Patients connected to your approved doctor account.',Users],
+  ['Prescriptions','Create and manage patient prescriptions securely.',FileHeart],
+  ['Chamber & availability','Manage clinic details, working days and appointment slots.',Settings],
+  ['Video consultations','Secure online consultation workspace.',Video]
+];
+const staffModules = {
+  OWNER: [
+    ['Doctor verification','Review doctor applications and registration documents.',ShieldCheck],
+    ['Users & roles','Manage authorised platform accounts and staff roles.',Users],
+    ['All bookings','Support and oversee real platform appointments.',CalendarDays],
+    ['Reports & audit logs','Review verified platform activity and security events.',Activity],
+    ['Attendance','Review official staff roster and attendance records.',ClipboardList]
+  ],
+  MANAGER: [
+    ['Regional operations','Manage operations assigned to your region.',Activity],
+    ['District network','View your authorised district network.',Settings],
+    ['Staff management','Manage staff within your assigned permissions.',Users],
+    ['Support & issues','Review and escalate patient and doctor support cases.',ShieldCheck],
+    ['Attendance','Review official staff roster and attendance records.',ClipboardList]
+  ],
+  STAFF: [
+    ['My tasks','Tasks assigned to your staff account.',ClipboardList],
+    ['Doctor support','Help doctors with service requests.',Stethoscope],
+    ['Patient support','Help patients with service requests.',Users],
+    ['Attendance','View your official roster and attendance records.',CalendarDays]
+  ]
 };
-const iconSet = [CalendarDays, Users, Video, ClipboardList];
-const initialTasks = [
-  { id: 1, title: 'Respond to doctor support request', detail: 'Regional support queue · Today', done: false },
-  { id: 2, title: 'Prepare video consultation', detail: 'Diya Roy · 12:00 PM', done: false },
-  { id: 3, title: 'Update appointment notes', detail: 'Follow-up visit · 2:30 PM', done: true }
-];
-const demoUsers = [
-  { id: 1, name: 'Priya Sharma', email: 'priya@example.com', role: 'Patient', status: 'Active' },
-  { id: 2, name: 'Dr. Ananya Sen', email: 'ananya@example.com', role: 'Doctor', status: 'Active' },
-  { id: 3, name: 'Rahul Roy', email: 'rahul@example.com', role: 'Staff', status: 'Active' },
-  { id: 4, name: 'Maya Das', email: 'maya@example.com', role: 'Manager', status: 'Invited' }
-];
+const descriptions = {
+  'Find a doctor':'Approved doctor profiles will appear here when the verified doctor directory is connected.',
+  'My appointments':'Your appointment history and live booking status will appear here.',
+  'Appointments':'Your live schedule and patient queue will appear here when booking services are connected.',
+  'Medical records':'Your medical documents will appear here after secure record storage is connected.',
+  'Prescriptions':'Doctor-issued prescriptions will appear here after the prescription service is connected.',
+  'My patients':'Patients linked to your approved doctor account will appear here.',
+  'Chamber & availability':'Your saved clinic details, working days and available slots will appear here.',
+  'Video consultations':'A secure video provider must be connected before consultations can start.',
+  'Doctor verification':'Doctor applications and registration documents will appear here when the review service is connected.',
+  'Users & roles':'Authorised user and staff records will appear here. Changes must be saved by the secure server.',
+  'All bookings':'Live booking records will appear here when the booking service is connected.',
+  'Regional operations':'Regional records will appear here according to your assigned permissions.',
+  'District network':'Only districts assigned to your Manager account will appear here.',
+  'Staff management':'Staff records within your assigned permissions will appear here.',
+  'Support & issues':'Real patient and doctor support cases will appear here.',
+  'Attendance':'Official check-in, roster, leave and attendance records will appear here after backend integration.',
+  'Reports & audit logs':'Verified platform reports and audit events will appear here.',
+  'My tasks':'Tasks assigned to your account will appear here.',
+  'Doctor support':'Doctor service requests assigned to your account will appear here.',
+  'Patient support':'Patient service requests assigned to your account will appear here.'
+};
+const titles = {
+  Patient: ['Your health workspace','Keep your care journey organised in one secure place.'],
+  Doctor: ['Your clinical workspace','Manage your practice and patient care from one place.'],
+  Staff: ['Your operations workspace','Access only the tools available to your assigned staff role.']
+};
 
-export default function RoleDashboard({ portal, page, onAction, onNavigate }) {
-  const data = portalData[portal] || portalData.Patient;
-  const [appointments, setAppointments] = useState(seedAppointments);
-  const [tasks, setTasks] = useState(initialTasks);
-  const [query, setQuery] = useState('');
-  const [bookingType, setBookingType] = useState('Chamber');
-  const [bookingDoctor, setBookingDoctor] = useState(doctors[0]);
-  const [bookingDate, setBookingDate] = useState('2026-12-07');
-  const [bookingTime, setBookingTime] = useState('10:30 AM');
-  const [clinic, setClinic] = useState('City Heart Centre');
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('17:00');
-  const [days, setDays] = useState(['Mon','Tue','Wed','Thu','Fri']);
-  const [approval, setApproval] = useState({ 'Dr. Nikhil Bose': 'Pending', 'Dr. Sana Ali': 'Pending' });
-  const [newTask, setNewTask] = useState('');
-  const [users, setUsers] = useState(demoUsers);
-  const [reportRange, setReportRange] = useState('Last 7 days');
-  const [notice, setNotice] = useState('');
-  const [bookingDone, setBookingDone] = useState(false);
-  const [profileName, setProfileName] = useState(portal === 'Doctor' ? 'Dr. Ananya Sen' : 'DocBharat team');
-  const [specialty, setSpecialty] = useState('Cardiology');
-  const [fee, setFee] = useState('800');
-  const [saved, setSaved] = useState(false);
-  const [prescriptions, setPrescriptions] = useState([]);
-  const [regionState, setRegionState] = useState('West Bengal');
-  const [regionDistrict, setRegionDistrict] = useState('Kolkata');
-  const [assignedStaff, setAssignedStaff] = useState(['Rahul Roy']);
-  const [staffCandidate, setStaffCandidate] = useState('Maya Das');
-  const [issueTitle, setIssueTitle] = useState('');
-  const [issues, setIssues] = useState([{id:1,title:'Doctor onboarding support',district:'Kolkata',status:'Open'},{id:2,title:'Patient appointment query',district:'Howrah',status:'In progress'}]);
-  const [staffSupport, setStaffSupport] = useState('');
-
-  const notify = (message) => { setNotice(message); if (onAction) onAction(message); };
-  const filteredAppointments = useMemo(() => appointments.filter(a => [a.patient,a.doctor,a.type,a.status,a.place].join(' ').toLowerCase().includes(query.toLowerCase())), [appointments,query]);
-  const updateAppointment = (id,status) => setAppointments(rows => rows.map(row => row.id === id ? {...row,status} : row));
-  const addBooking = (event) => {
-    event.preventDefault();
-    const selectedDay = new Date(bookingDate + 'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
-    const [hourText, minuteText] = bookingTime.replace(' AM','').replace(' PM','').split(':');
-    let hour = Number(hourText) % 12;
-    if (bookingTime.includes('PM')) hour += 12;
-    const slotMinutes = hour * 60 + Number(minuteText);
-    const startMinutes = Number(startTime.slice(0,2))*60 + Number(startTime.slice(3,5));
-    const endMinutes = Number(endTime.slice(0,2))*60 + Number(endTime.slice(3,5));
-    if (!days.includes(selectedDay) || slotMinutes < startMinutes || slotMinutes >= endMinutes) { notify('No available slot at this date and time. Please select another time.'); return; }
-    const slotTaken = appointments.some(a=>a.doctor===bookingDoctor&&a.date===bookingDate&&a.time===bookingTime&&a.status!=='Cancelled'&&a.status!=='Declined');
-    if (slotTaken) { notify('This time slot is already booked. Please choose another.'); return; }
-    setAppointments(rows => [{id:Date.now(),patient:'Demo patient',doctor:bookingDoctor,type:bookingType,place:bookingType === 'Video' ? 'Online consultation' : clinic,date:bookingDate,time:bookingTime,status:'Confirmed'},...rows]);
-    setBookingDone(true);
-    notify('Available slot matched. Appointment confirmed automatically.');
-  };
-  const toggleDay = day => setDays(old => old.includes(day) ? old.filter(d=>d!==day) : [...old,day]);
-  const addTask = event => { event.preventDefault(); if (!newTask.trim()) return; setTasks(old=>[...old,{id:Date.now(),title:newTask.trim(),detail:'Newly assigned · Today',done:false}]); setNewTask(''); notify('Task added to the demo work queue.'); };
-  const changeUserRole = (id,role) => setUsers(rows=>rows.map(u=>u.id===id?{...u,role}:u));
-  const routes = {
-    'Manage prescriptions':'Prescriptions','Regional operations':'Regional operations','Manage district network':'District network','Manage regional staff':'Staff management','Resolve support issues':'Support & issues','Get help':'Help & support',
-    'Book a chamber visit':'Book an appointment','Book a video consultation':'Book an appointment',
-    'View medical records':'Medical records','View prescriptions':'Prescriptions',
-    'Manage chamber timings':'Chamber & availability','Open appointment queue':'Appointments',
-    'Open video consultation room':'Video consultations','Start scheduled video call':'Video consultations',
-    'Update doctor profile':'Settings','Review doctor applications':'Doctor approvals',
-    'Monitor chamber bookings':'Appointments','Assign staff tasks':'Staff tasks',
-    'Open department reports':'Reports','Open today’s appointments':'Appointments',
-    'Register patient arrival':'Appointments', 'Support a doctor':'Doctor support', 'Help a patient':'Patient support','Assist video consultation':'Video consultations',
-    'View shift tasks':'My tasks','Manage users and roles':'Users & roles',
-    'Verify doctor accounts':'Doctor verification','Monitor all bookings':'All bookings',
-    'Review reports and audit logs':'Reports & audit logs'
-  };
-  const openAction = item => onNavigate?.(routes[item] || item);
-  const isOverview = page === 'Overview';
-  const isBooking = portal === 'Patient' && page === 'Book an appointment';
-  const showAppointments = ['My appointments','Appointments','Appointments & check-in','All bookings'].includes(page);
-  const showSchedule = ['Chamber & availability','Chamber operations'].includes(page);
-  const showApprovals = portal === 'Owner Admin' && page === 'Doctor verification';
-  const showTasks = ['My tasks','Staff tasks'].includes(page);
-  const showUsers = portal === 'Owner Admin' && ['Users & roles','Staff management','Manager management','State & district network'].includes(page);
-  const showVideo = ['Video consultations'].includes(page);
-  const showRecords = page === 'Medical records';
-  const showPrescriptions = page === 'Prescriptions';
-  const showRegionalOps = portal === 'Manager' && ['Regional operations','District network','Staff management','Support & issues'].includes(page);
-  const showStaffSupport = portal === 'Staff' && ['Messages','Help & support','Doctor support','Patient support'].includes(page);
-  const showAttendance = portal === 'Staff' && page === 'Attendance';
-  const showReports = ['Reports','Reports & audit logs'].includes(page);
-  const showSettings = ['Settings'].includes(page);
-
+export default function RoleDashboard({ portal='Patient', role='PATIENT', page='Overview', language='English', onNavigate }) {
+  const modules = portal === 'Staff' ? (staffModules[role] || staffModules.STAFF) : portal === 'Doctor' ? doctorModules : patientModules;
+  const [heading, subheading] = titles[portal] || titles.Patient;
   return <div className="role-dashboard">
-    {notice && <div className="workspace-notice"><CheckCircle2 size={17}/><span>{notice}</span><button onClick={()=>setNotice('')}>Dismiss</button></div>}
-    {isOverview && <>
-      <div className="dashboard-intro"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{data.heading}</h2><p>{data.description}</p></div><span className="dashboard-role"><ShieldCheck size={15}/> {portal} workspace</span></div>
-      <section className="stats-grid dashboard-stats">{data.metrics.map((metric,i)=>{const Icon=iconSet[i];return <div className="stat-card" key={metric[0]}><div className="stat-icon"><Icon/></div><div className="stat-text"><small>{metric[0]}</small><b>{metric[1]}</b><span>{metric[2]}</span></div></div>;})}</section>
-      <div className="workspace-overview-grid">
-        <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>{portal==='Patient'?'Upcoming appointments':portal==='Doctor'?'Today’s schedule':portal==='Staff'?'My work queue':portal==='Manager'?'Operational activity':'Platform activity'}</h2><p>{portal==='Patient'?'Keep track of your next visits and consultation details.':'A live-style preview of the most important work in this portal.'}</p></div><CalendarDays/></div>
-          <div className="overview-list">{(portal==='Patient'?appointments.slice(0,3):portal==='Doctor'?appointments.filter(a=>a.doctor==='Dr. Ananya Sen'):appointments.slice(0,3)).map(a=><div className="overview-list-row" key={a.id}><div className="overview-list-icon">{a.type==='Video'?<Video/>:<Building2/>}</div><div className="overview-list-main"><b>{a.patient}</b><small>{a.doctor} · {a.date} · {a.time}</small></div><span className={'status-chip '+a.status.toLowerCase()}>{a.status}</span></div>)}</div>
-          <button className="workspace-link" onClick={()=>onNavigate?.(portal==='Patient'?'My appointments':portal==='Staff'?'Appointments & check-in':'Appointments')}>Open appointment list <ArrowRight size={15}/></button>
-        </section>
-        <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">QUICK ACCESS</span><h2>Common tasks</h2><p>Go directly to the tools you use most.</p></div><Activity/></div>
-          <div className="overview-quick-actions">{data.actions.map((item,i)=><button key={item} onClick={()=>openAction(item)}><span>{[<CalendarCheck/>,<Video/>,<FileHeart/>,<Settings/>][i]}</span>{item}<ChevronRight size={16}/></button>)}</div>
-        </section>
+    {page === 'Overview' ? <>
+      <section className="dashboard-intro">
+        <div className="dashboard-intro-copy">
+          <span className="eyebrow">{t(portal.toUpperCase() + ' PORTAL',language)}</span>
+          <h2>{t(heading,language)}</h2>
+          <p>{t(subheading,language)}</p>
+        </div>
+        <div className="dashboard-account-chip"><ShieldCheck size={16}/><span><b>{t('Signed in securely',language)}</b><small>{t(role,language)} · {t('Authorised access',language)}</small></span></div>
+      </section>
+      <section className="portal-section-heading">
+        <div><span className="eyebrow">{t('YOUR WORKSPACE',language)}</span><h2>{t('Services & tools',language)}</h2><p>{t('Choose a section to continue.',language)}</p></div>
+        <span className="portal-section-count">{modules.length} {t('sections',language)}</span>
+      </section>
+      <div className="portal-module-grid">
+        {modules.map(([name,detail,Icon],index)=><button className="portal-module-card" type="button" key={name} onClick={()=>onNavigate?.(name)}>
+          <span className="portal-module-icon"><Icon size={20}/></span>
+          <span className="portal-module-index">{String(index+1).padStart(2,'0')}</span>
+          <b>{t(name,language)}</b>
+          <small>{t(detail,language)}</small>
+          <span className="portal-module-footer"><span>{t('Open section',language)}</span><ArrowRight size={16}/></span>
+        </button>)}
       </div>
-      <div className="demo-warning"><CircleAlert/><div><b>Preview workspace</b><p>Names, counts and appointments are sample data. Changes made here are temporary demo interactions; secure accounts, live booking and medical-record storage are not connected.</p></div></div>
-    </>}
-
-    {isBooking && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PATIENT SERVICES</span><h2>Book an appointment</h2><p>Choose a specialist and select how you would like to consult.</p></div><CalendarCheck/></div>
-      {bookingDone ? <div className="inline-success"><CheckCircle2/><div><b>Appointment confirmed automatically</b><p>The selected time matched the doctor's preview availability. No manual acceptance is required in this workflow.</p><button className="secondary-btn" onClick={()=>{setBookingDone(false);onNavigate?.('My appointments')}}>View my appointments <ArrowRight size={14}/></button></div></div> :
-      <form className="workspace-form" onSubmit={addBooking}>
-        <label>Choose doctor<select required value={bookingDoctor} onChange={e=>setBookingDoctor(e.target.value)}>{doctors.map(d=><option key={d}>{d}</option>)}</select></label>
-        <label>Consultation type<select value={bookingType} onChange={e=>setBookingType(e.target.value)}><option>Chamber</option><option>Video</option></select></label>
-        {bookingType==='Chamber'&&<label>Clinic / chamber<select value={clinic} onChange={e=>setClinic(e.target.value)}><option>City Heart Centre</option><option>SkinCare Clinic</option><option>Little Steps Hospital</option></select></label>}
-        <label>Preferred date<input type="date" min="2026-12-04" required value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label>
-        <label>Preferred time<select value={bookingTime} onChange={e=>setBookingTime(e.target.value)}>{['09:00 AM','10:30 AM','12:00 PM','02:30 PM','04:30 PM','05:00 PM'].map(t=><option key={t}>{t}</option>)}</select></label>
-        <button className="primary-btn" type="submit"><CalendarDays size={16}/> Confirm available slot</button>
-      </form>}
+      <div className="portal-data-note"><span><CircleAlert size={18}/></span><div><b>{t('Your data, accurately presented',language)}</b><p>{t('Connected sections now load your real DocBharat account data. Any module not yet enabled remains clearly empty—no sample patients, appointments, counts or reports are shown.',language)}</p></div></div>
+    </> : <section className="workspace-panel portal-empty-panel">
+      <div className="workspace-heading"><div><span className="eyebrow">{t(portal.toUpperCase() + ' PORTAL',language)}</span><h2>{t(page,language)}</h2><p>{t(descriptions[page] || 'This section will show information belonging to your authorised DocBharat account.',language)}</p></div><ShieldCheck/></div>
+      <div className="portal-empty-state" role="status"><span><CircleAlert size={22}/></span><b>{t('Live records are not connected yet',language)}</b><p>{t('This section displays real account data from the secure backend when available. No demo records are shown and no action pretends to save or confirm anything.',language)}</p></div>
     </section>}
-
-    {showAppointments && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR-LED APPOINTMENT FLOW</span><h2>{page}</h2><p>Available slots are checked against working days, hours and existing bookings. Valid bookings are confirmed automatically; staff and managers cannot accept or reject appointments.</p></div><CalendarDays/></div>
-      <div className="workspace-toolbar"><div className="workspace-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search patient, doctor, clinic or status"/></div><span>{filteredAppointments.length} appointments</span></div>
-      <div className="data-table-wrap"><table className="workspace-table"><thead><tr><th>Patient</th><th>Doctor</th><th>Visit type</th><th>Date & time</th><th>Status</th><th>{portal==='Doctor'?'Doctor decision':portal==='Staff'?'Arrival check-in':'Workflow'}</th></tr></thead><tbody>{filteredAppointments.filter(a=>portal!=='Doctor'||a.doctor==='Dr. Ananya Sen').map(a=><tr key={a.id}><td><b>{a.patient}</b><small>{a.place}</small></td><td>{a.doctor}</td><td><span className="type-chip">{a.type==='Video'?<Video/>:<Building2/>}{a.type}</span></td><td>{a.date}<small>{a.time}</small></td><td><span className={'status-chip '+a.status.toLowerCase().replace(/\s+/g,'-')}>{a.status}</span></td><td>{portal==='Doctor' ? <span className="field-hint">System status · {a.status}</span> : <span className="field-hint">Automatic booking · read only</span>}</td></tr>)}</tbody></table>{filteredAppointments.length===0&&<p className="empty-state">No appointments match your search.</p>}</div>
-    </section>}
-
-    {showSchedule && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINIC MANAGEMENT</span><h2>Chamber & availability</h2><p>Manage your practice location, weekly availability and consultation hours.</p></div><Clock3/></div>
-      <div className="workspace-form"><label>Clinic / chamber name<input value={clinic} onChange={e=>setClinic(e.target.value)}/></label><label>Start time<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)}/></label><label>End time<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)}/></label><div className="day-picker"><b>Working days</b><div>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><button type="button" key={day} className={days.includes(day)?'selected':''} onClick={()=>toggleDay(day)}>{day}</button>)}</div></div><button className="primary-btn" onClick={()=>notify('Availability saved in this browser preview only.')}><Save size={16}/> Save availability</button><p className="field-hint">Selected: {days.join(', ')||'No working days'} · {startTime}–{endTime}</p></div>
-    </section>}
-
-    {showApprovals && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">DOCTOR ONBOARDING</span><h2>Verification queue</h2><p>Review submitted sample profiles and record a decision.</p></div><ShieldCheck/></div>
-      {Object.entries(approval).map(([name,status])=><div className="review-row" key={name}><div className="review-avatar"><Stethoscope/></div><div className="review-info"><b>{name}</b><small>Medical registration submitted · Sample documents</small></div><span className={'status-chip '+status.toLowerCase()}>{status}</span><div className="table-actions"><button onClick={()=>setApproval(s=>({...s,[name]:'Approved'}))} title="Approve"><Check/></button><button onClick={()=>setApproval(s=>({...s,[name]:'Rejected'}))} title="Reject"><XCircle/></button></div></div>)}
-    </section>}
-
-    {showRegionalOps && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PAN-INDIA OPERATIONS</span><h2>{page}</h2><p>{page==='Regional operations'?'Monitor your assigned territory and its service performance.':page==='District network'?'Review district coverage and underserved locations.':page==='Staff management'?'Assign support staff to districts and regional duties.':'Track support cases and escalate issues to the right team.'}</p></div><MapPin/></div>
-      <div className="workspace-form"><label>Assigned State / Union Territory<select value={regionState} onChange={e=>setRegionState(e.target.value)}>{['Andhra Pradesh','Assam','Bihar','Delhi','Gujarat','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Odisha','Punjab','Rajasthan','Tamil Nadu','Telangana','Uttar Pradesh','West Bengal'].map(s=><option key={s}>{s}</option>)}</select></label><label>District<select value={regionDistrict} onChange={e=>setRegionDistrict(e.target.value)}>{(regionState==='West Bengal'?['Kolkata','Howrah','Darjeeling','North 24 Parganas','South 24 Parganas','Hooghly','Paschim Medinipur','Purba Bardhaman']:['District HQ','Urban district','Rural district']).map(s=><option key={s}>{s}</option>)}</select></label></div>
-      {page==='Regional operations'&&<><div className="region-metrics"><div><b>24 doctors</b><small>Sample territory total</small></div><div><b>148 bookings</b><small>Illustrative daily activity</small></div><div><b>{assignedStaff.length} staff</b><small>Assigned in this preview</small></div></div><div className="workspace-subheading"><h3>Regional priorities</h3><p>Monitor doctor onboarding support, patient service and district coverage. Appointment decisions remain with doctors.</p></div><div className="review-row"><div className="review-info"><b>Support queue</b><small>{issues.filter(i=>i.status!=='Resolved').length} active cases</small></div><button className="secondary-btn" onClick={()=>onNavigate?.('Support & issues')}>Open issues</button></div><div className="review-row"><div className="review-info"><b>District coverage</b><small>{regionDistrict}, {regionState}</small></div><button className="secondary-btn" onClick={()=>onNavigate?.('District network')}>View network</button></div></>}
-      {page==='District network'&&<><div className="workspace-subheading"><h3>District coverage</h3><p>Preview coverage list for the selected state. An official India district directory must be connected before launch.</p></div>{(regionState==='West Bengal'?['Kolkata','Howrah','Darjeeling','North 24 Parganas','South 24 Parganas','Hooghly','Paschim Medinipur','Purba Bardhaman']:['District HQ','Urban district','Rural district']).map((d,i)=><div className="review-row" key={d}><div className="review-info"><b>{d}</b><small>{regionState} · {i%2===0?'Urban coverage':'Rural coverage'} · sample data</small></div><span className="status-chip active">Listed</span></div>)}</>}
-      {page==='Staff management'&&<><div className="workspace-subheading"><h3>Regional team assignments</h3><p>Assign support staff to districts and duties. Staff cannot approve doctors or change appointment decisions.</p></div><div className="task-create"><select value={staffCandidate} onChange={e=>setStaffCandidate(e.target.value)}><option>Maya Das</option><option>Rahul Roy</option><option>Neha Singh</option><option>Imran Ali</option></select><button className="primary-btn" onClick={()=>setAssignedStaff(old=>old.includes(staffCandidate)?old:[...old,staffCandidate])}><Plus size={15}/> Assign staff</button></div>{assignedStaff.map(n=><div className="review-row" key={n}><div className="review-info"><b>{n}</b><small>Regional support team · {regionDistrict}, {regionState}</small></div><span className="status-chip active">Assigned</span><button className="secondary-btn" onClick={()=>setAssignedStaff(old=>old.filter(x=>x!==n))}>Remove</button></div>)}</>}
-      {page==='Support & issues'&&<><div className="workspace-subheading"><h3>Regional support issues</h3><p>Track doctor, patient and staff issues and update escalation status.</p></div><form className="task-create" onSubmit={e=>{e.preventDefault();setIssues(old=>[{id:Date.now(),title:issueTitle,district:regionDistrict,status:'Open'},...old]);setIssueTitle('')}}><input value={issueTitle} onChange={e=>setIssueTitle(e.target.value)} placeholder="Describe an issue..." required/><button className="primary-btn"><Plus size={15}/> Log issue</button></form>{issues.map(i=><div className="review-row" key={i.id}><div className="review-info"><b>{i.title}</b><small>{i.district} · {regionState}</small></div><select className="table-status-select" value={i.status} onChange={e=>setIssues(old=>old.map(x=>x.id===i.id?{...x,status:e.target.value}:x))}><option>Open</option><option>In progress</option><option>Escalated</option><option>Resolved</option></select></div>)}</>}
-    </section>}
-    {showStaffSupport && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF SUPPORT DESK</span><h2>Help & support</h2><p>Support patients and doctors, report technical problems and escalate issues to your manager. Staff do not approve doctors.</p></div><ShieldCheck/></div><form className="workspace-form" onSubmit={e=>{e.preventDefault();notify('Support request recorded in this preview only.');setStaffSupport('')}}><label>Support category<select><option>Doctor assistance</option><option>Patient appointment support</option><option>Technical issue</option><option>Video consultation help</option></select></label><label>Describe the problem<textarea rows="4" value={staffSupport} onChange={e=>setStaffSupport(e.target.value)} required placeholder="What help is needed?"/></label><button className="primary-btn"><Plus size={15}/> Send to manager</button></form></section>}
-    {showTasks && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">TEAM WORKFLOW</span><h2>{page}</h2><p>Assign work, track progress and close completed tasks.</p></div><ClipboardList/></div>
-      {portal!=='Staff'&&<form className="task-create" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><button className="primary-btn" type="submit"><Plus size={15}/> Assign task</button></form>}
-      {tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
-    </section>}
-
-    {showUsers && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PEOPLE & ACCESS</span><h2>{page}</h2><p>Manage demo team profiles and preview role assignments.</p></div><Users/></div>
-      <div className="data-table-wrap"><table className="workspace-table"><thead><tr><th>Name</th><th>Email</th><th>Current role</th><th>Status</th></tr></thead><tbody>{users.map(u=><tr key={u.id}><td><b>{u.name}</b></td><td>{u.email}</td><td><select className="table-status-select" value={u.role} onChange={e=>changeUserRole(u.id,e.target.value)}>{['Patient','Doctor','Staff','Manager','Owner Admin'].map(r=><option key={r}>{r}</option>)}</select></td><td><span className={'status-chip '+u.status.toLowerCase()}>{u.status}</span></td></tr>)}</tbody></table></div>
-    </section>}
-
-    {showVideo && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">ONLINE CONSULTATION</span><h2>Video consultation centre</h2><p>Prepare a scheduled video visit. Live calling is not connected in this demo.</p></div><Video/></div><div className="video-preview"><div className="video-preview-icon"><Video/></div><b>Consultation room preview</b><p>Check the planned visit and confirm readiness before connecting a real video provider.</p><div className="video-controls"><button onClick={()=>notify('Camera test is a preview action; no camera stream is transmitted.')}><Video/> Camera check</button><button onClick={()=>notify('Microphone check is a preview action; no audio is transmitted.')}><Phone/> Audio check</button><button onClick={()=>notify('Room checklist completed in this preview.')}><CheckCircle2/> Mark room ready</button></div></div></section>}
-
-    {showPrescriptions && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">CLINICAL DOCUMENTATION</span><h2>{portal==='Doctor'?'Create & upload prescriptions':'Prescriptions'}</h2><p>Prescriptions are separate from medical reports. Doctors can prepare treatment instructions and attach signed files.</p></div><FileText/></div>{portal==='Doctor'&&<form className="workspace-form" onSubmit={e=>{e.preventDefault();const d=new FormData(e.currentTarget);setPrescriptions(old=>[{id:Date.now(),patient:d.get('patient'),title:d.get('title'),file:d.get('file')?.name||'No attachment',notes:d.get('notes')},...old]);e.currentTarget.reset();notify('Prescription added to this browser preview only; secure storage and patient delivery are not connected.')}}><label>Patient<select name="patient" required><option value="">Select patient</option>{['Aarav Sharma','Diya Roy','Kabir Das','Meera Das'].map(n=><option key={n}>{n}</option>)}</select></label><label>Prescription title<input name="title" required placeholder="Consultation prescription"/></label><label>Upload signed prescription<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png"/></label><label>Medicine, dosage and instructions<textarea name="notes" rows="4" placeholder="Medicine, dose, frequency, duration"/></label><button className="primary-btn"><Plus size={16}/> Save prescription preview</button></form>}{prescriptions.map(p=><div className="review-row" key={p.id}><div className="review-info"><b>{p.title} · {p.patient}</b><small>{p.file} · {p.notes}</small></div><span className="status-chip pending">Preview only</span></div>)}{portal!=='Doctor'&&<p className="field-hint">Your doctor-issued prescriptions will appear here when secure patient records are connected.</p>}</section>}
-    {showRecords && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">HEALTH LIBRARY</span><h2>{page}</h2><p>Sample patient documents for preview only. No real medical information is stored.</p></div><FileHeart/></div>{['Blood test report · 28 Nov 2026','ECG report · 18 Nov 2026','Discharge summary · 10 Oct 2026'].map((item,i)=><div className="review-row" key={item}><div className="review-avatar"><FileText/></div><div className="review-info"><b>{item}</b><small>{'Demo patient file · Preview document'}</small></div><button className="secondary-btn" onClick={()=>notify('This is a sample document. Secure file access is not connected.')}>View details</button></div>)}</section>}
-
-    {showReports && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">BUSINESS INTELLIGENCE</span><h2>{page}</h2><p>Explore sample activity indicators and operational trends.</p></div><TrendingUp/></div><label className="report-filter">Reporting period<select value={reportRange} onChange={e=>setReportRange(e.target.value)}><option>Last 7 days</option><option>Last 30 days</option><option>This quarter</option></select></label><div className="report-cards"><div><small>Appointments</small><b>{reportRange==='Last 7 days'?'148':reportRange==='Last 30 days'?'624':'1,840'}</b><span>Sample activity</span></div><div><small>Chamber visits</small><b>{reportRange==='Last 7 days'?'96':'410'}</b><span>Sample activity</span></div><div><small>Video visits</small><b>{reportRange==='Last 7 days'?'52':'214'}</b><span>Sample activity</span></div></div><div className="report-bars"><div style={{height:'42%'}}/><div style={{height:'66%'}}/><div style={{height:'54%'}}/><div style={{height:'78%'}}/><div style={{height:'61%'}}/><div style={{height:'92%'}}/><div style={{height:'73%'}}/></div><p className="field-hint">Illustrative weekly activity chart · not live platform analytics</p></section>}
-
-    {showSettings && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PROFILE & PREFERENCES</span><h2>Workspace settings</h2><p>Update the sample profile shown in this preview.</p></div><Settings/></div><div className="workspace-form"><label>Display name<input value={profileName} onChange={e=>{setProfileName(e.target.value);setSaved(false)}}/></label>{portal==='Doctor'&&<><label>Specialty<input value={specialty} onChange={e=>{setSpecialty(e.target.value);setSaved(false)}}/></label><label>Consultation fee (₹)<input type="number" min="0" value={fee} onChange={e=>{setFee(e.target.value);setSaved(false)}}/></label></>}<button className="primary-btn" onClick={()=>{setSaved(true);notify('Profile changes saved in this browser preview only.')}}><Save size={16}/> Save profile</button>{saved&&<p className="field-hint"><CheckCircle2/> Preview profile saved: {profileName}{portal==='Doctor'?' · '+specialty+' · ₹'+fee:''}</p>}</div></section>}
-
-    {!isOverview&&!isBooking&&!showAppointments&&!showSchedule&&!showApprovals&&!showTasks&&!showUsers&&!showVideo&&!showRecords&&!showPrescriptions&&!showRegionalOps&&!showStaffSupport&&!showReports&&!showSettings&&<section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">{portal.toUpperCase()} WORKSPACE</span><h2>{page}</h2><p>This section is being prepared for the DocBharat preview.</p></div><BriefcaseBusiness/></div><div className="inline-success"><CircleAlert/><div><b>Workspace section</b><p>Use the navigation on the left to open the available demo tools.</p></div></div></section>}
   </div>;
 }
