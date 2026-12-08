@@ -27,11 +27,11 @@ export default function PortalWorkspace({portal='Patient',role='PATIENT',page='O
       else if(['My appointments','Appointments','All bookings'].includes(page)){d=await api('/appointments');if(portal==='Patient'){const w=await api('/waitlist');setWaitlist(w.waitlist||[]);}}
       else if(page==='My waitlist')d=await api('/waitlist');
       else if(page==='Medical records')d=await api('/medical-records');
-      else if(page==='Prescriptions'&&portal==='Doctor'){const pair=await Promise.all([api('/prescriptions'),api('/appointments'),api('/doctor/signature')]);d={prescriptions:pair[0].prescriptions||[],appointments:pair[1].appointments||[]};setDoctorBookings(d.appointments);setDoctorSignatureUrl(pair[2].signatureUrl||'');}
+      else if(page==='Prescriptions'&&portal==='Doctor'){const pair=await Promise.all([api('/prescriptions'),api('/appointments')]);d={prescriptions:pair[0].prescriptions||[],appointments:pair[1].appointments||[]};setDoctorBookings(d.appointments);try{const signature=await api('/doctor/signature');setDoctorSignatureUrl(signature.signatureUrl||'');}catch{setDoctorSignatureUrl('');}}
       else if(page==='Prescriptions'){const pair=await Promise.all([api('/prescriptions'),api('/appointments')]);d={prescriptions:pair[0].prescriptions||[],appointments:pair[1].appointments||[]};setDoctorBookings(d.appointments);}
       else if(['My tasks','Staff management'].includes(page)){d=await api('/tasks');if(page==='Staff management'&&['OWNER','MANAGER'].includes(role)){const [team,docs,links]=await Promise.all([api('/staff/users'),api('/staff/doctors'),api('/staff/doctor-assignments')]);setStaffMembers(team.users||[]);setStaffDoctors(docs.doctors||[]);setAssignments(links.assignments||[]);}}
       else if(['Patient support','Doctor support','Support & issues'].includes(page))d=await api('/support/tickets');
-      else if(page==='Settings'&&portal==='Doctor'){const pair=await Promise.all([api('/doctor/profile'),api('/doctor/signature')]);d=pair[0];setDoctorSignatureUrl(pair[1].signatureUrl||'');}
+      else if(page==='Settings'&&portal==='Doctor'){d=await api('/doctor/profile');try{const signature=await api('/doctor/signature');setDoctorSignatureUrl(signature.signatureUrl||'');}catch{setDoctorSignatureUrl('');}}
       else if(page==='Chamber & availability')d=await api('/doctor/profile');
       else if(page==='My patients'){d=await api('/appointments');setSharedMedicalRecords([]);}
       else if(page==='Regional operations'){d=await api('/manager/regions');setRegions(d.regions||[]);if(role==='OWNER'){const team=await api('/staff/users');setManagers((team.users||[]).filter(x=>x.role==='MANAGER'&&x.is_active));}}
