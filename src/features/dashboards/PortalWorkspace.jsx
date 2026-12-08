@@ -37,7 +37,20 @@ export default function PortalWorkspace({portal='Patient',role='PATIENT',page='O
       else if(page==='Reports & audit logs')d={};
       else if(page==='Video consultations'){d=await api('/appointments');}
       else if(page==='My profile')d=await api('/me');
-      setData(d.doctors||d.appointments||d.records||d.prescriptions||d.tasks||d.tickets||d.waitlist||d.clinics||d);
+      if(page==='Prescriptions'){
+        const appointmentRows=Array.isArray(d.appointments)?d.appointments:[];
+        const allowedBookingIds=new Set(appointmentRows.map(item=>item?.id).filter(Boolean));
+        const seenPrescriptionIds=new Set();
+        const actualPrescriptions=(Array.isArray(d.prescriptions)?d.prescriptions:[]).filter(item=>{
+          if(!item?.id||!item?.booking_id||!allowedBookingIds.has(item.booking_id)||seenPrescriptionIds.has(item.id))return false;
+          if(portal==='Patient'&&item.patient_id!==session?.user?.id)return false;
+          seenPrescriptionIds.add(item.id);
+          return true;
+        });
+        setData(actualPrescriptions);
+      }else{
+        setData(d.doctors||d.appointments||d.records||d.prescriptions||d.tasks||d.tickets||d.waitlist||d.clinics||d);
+      }
       if(d.clinics||d.schedules||d.doctor||d.user)setForm(old=>({...old,...(d.doctor||d.user||{})}));
       if(d.clinics)setClinics(d.clinics);
       if(d.waitlist)setWaitlist(d.waitlist);
