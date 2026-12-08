@@ -37,6 +37,10 @@ function App() {
   const [search, setSearch] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [notifications,setNotifications] = useState([]);
+  const [unreadNotifications,setUnreadNotifications] = useState(0);
+  const [showNotifications,setShowNotifications] = useState(false);
+  const [notificationError,setNotificationError] = useState('');
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showBooking, setShowBooking] = useState(false);
   const [booked, setBooked] = useState(false);
@@ -64,6 +68,38 @@ function App() {
   const [otpSent, setOtpSent] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
   const apiBase = 'https://docbharat-api-production.up.railway.app';
+  const loadNotifications = async () => {
+    if (!session?.accessToken) { setNotifications([]); setUnreadNotifications(0); return; }
+    try {
+      const res = await fetch(apiBase + '/notifications', { headers: { Authorization: 'Bearer ' + session.accessToken } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'notifications_load_failed');
+      setNotifications(data.notifications || []);
+      setUnreadNotifications(Number(data.unreadCount || 0));
+      setNotificationError('');
+    } catch (e) { setNotificationError('Notifications could not be loaded. Please try again.'); }
+  };
+  const markNotificationRead = async (id) => {
+    try {
+      const res = await fetch(apiBase + '/notifications/' + encodeURIComponent(id) + '/read', { method: 'PATCH', headers: { Authorization: 'Bearer ' + session.accessToken } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'notification_update_failed');
+      setNotifications(old => old.map(item => item.id === id ? { ...item, read_at: item.read_at || new Date().toISOString() } : item));
+      setUnreadNotifications(old => Math.max(0, old - (notifications.find(item => item.id === id && !item.read_at) ? 1 : 0)));
+    } catch (e) { setNotificationError('Notification could not be marked as read.'); }
+  };
+  const markAllNotificationsRead = async () => {
+    try {
+      const res = await fetch(apiBase + '/notifications/read-all', { method: 'POST', headers: { Authorization: 'Bearer ' + session.accessToken } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'notifications_update_failed');
+      const now = new Date().toISOString();
+      setNotifications(old => old.map(item => ({ ...item, read_at: item.read_at || now })));
+      setUnreadNotifications(0);
+      setNotificationError('');
+    } catch (e) { setNotificationError('Notifications could not be marked as read.'); }
+  };
+  useEffect(() => { loadNotifications(); }, [session?.accessToken]);
 
   const requestOtp = async () => {
     setNotice(''); setOtp(''); setChallengeId(''); setOtpSent(false);
@@ -211,7 +247,19 @@ function App() {
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>{t('Your care matters',language)}</b><p>{t('Keep your health information private and in your control.',language)}</p></div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">{t('Workspace',language)} <span>/</span> <b>{t(page,language)}</b></div><div className="top-actions"><label className="language-picker"><Languages size={17}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><button className="icon-button" type="button" disabled aria-label="Notifications unavailable"><Bell/><i/></button><div className="profile-menu-wrap"><button className="profile profile-toggle" type="button" aria-label="Open profile menu" aria-expanded={showProfileMenu} onClick={()=>setShowProfileMenu(value=>!value)}><div className="profile-avatar">{(session?.user?.name || portal)[0].toUpperCase()}</div><div><b>{session?.user?.name || portal}</b><small>{t(portal,language)} portal</small></div><ChevronDown size={15}/></button>{showProfileMenu && <div className="profile-dropdown"><div className="profile-dropdown-info"><b>{session?.user?.name || portal}</b><small>{session?.user?.phone || session?.user?.contact || ''}</small><span>{t(portal,language)} portal</span></div><button type="button" className="profile-dropdown-signout" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setShowProfileMenu(false);setNotice(t('You have been signed out securely.',language))}}><LogOut size={16}/><span>{t('Sign out',language)}</span></button></div>}</div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">{t('Workspace',language)} <span>/</span> <b>{t(page,language)}</b></div><div className="top-actions"><label className="language-picker"><Languages size={17}/><select aria-label="Choose language" value={language} onChange={e=>changeLanguage(e.target.value)}>{languageOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label><div className="notification-wrap" style={{position:'relative'}}>
+        <button className="icon-button" type="button" aria-label="Open notifications" aria-expanded={showNotifications} onClick={()=>{const next=!showNotifications;setShowNotifications(next);if(next)loadNotifications();}}><Bell/>{unreadNotifications>0&&<i/>}{unreadNotifications>0&&<span style={{position:'absolute',top:-5,right:-5,minWidth:17,height:17,padding:'0 4px',borderRadius:10,background:'#d94848',color:'#fff',fontSize:10,lineHeight:'17px',fontWeight:700}}>{unreadNotifications>99?'99+':unreadNotifications}</span>}</button>
+        {showNotifications&&<div role="dialog" aria-label="Notifications" style={{position:'absolute',right:0,top:'calc(100% + 12px)',width:Math.min(360,'85vw'),maxHeight:420,overflowY:'auto',background:'#fff',border:'1px solid #e3eceb',borderRadius:14,boxShadow:'0 16px 40px rgba(20,50,60,.16)',zIndex:100,padding:14}}>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:10}}><b>Notifications</b><button type="button" className="secondary-button" disabled={!unreadNotifications} onClick={markAllNotificationsRead}>Mark all read</button></div>
+          {notificationError&&<p role="alert" style={{color:'#b42318',fontSize:12}}>{notificationError}</p>}
+          {!notifications.length&&!notificationError?<p style={{padding:'18px 4px',color:'#667782',fontSize:13}}>You have no notifications yet.</p>:notifications.map(item=><button type="button" key={item.id} onClick={()=>{if(!item.read_at)markNotificationRead(item.id);}} style={{display:'block',width:'100%',textAlign:'left',border:0,borderTop:'1px solid #edf2f2',background:item.read_at?'#fff':'#f0faf8',padding:'11px 7px',cursor:item.read_at?'default':'pointer',color:'#203641'}}>
+            <span style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'start'}}><b style={{fontSize:13}}>{item.title}</b>{!item.read_at&&<span style={{width:7,height:7,borderRadius:8,background:'#078f86',flex:'0 0 auto',marginTop:5}}/>}</span>
+            <span style={{display:'block',fontSize:12,color:'#61737b',marginTop:4,whiteSpace:'normal'}}>{item.body}</span>
+            <span style={{display:'block',fontSize:10,color:'#8a999f',marginTop:5}}>{item.created_at?new Date(item.created_at).toLocaleString():''}</span>
+          </button>)}
+          <button type="button" className="secondary-button" style={{marginTop:10,width:'100%'}} onClick={()=>setShowNotifications(false)}>Close</button>
+        </div>}
+      </div><div className="profile-menu-wrap"><button className="profile profile-toggle" type="button" aria-label="Open profile menu" aria-expanded={showProfileMenu} onClick={()=>setShowProfileMenu(value=>!value)}><div className="profile-avatar">{(session?.user?.name || portal)[0].toUpperCase()}</div><div><b>{session?.user?.name || portal}</b><small>{t(portal,language)} portal</small></div><ChevronDown size={15}/></button>{showProfileMenu && <div className="profile-dropdown"><div className="profile-dropdown-info"><b>{session?.user?.name || portal}</b><small>{session?.user?.phone || session?.user?.contact || ''}</small><span>{t(portal,language)} portal</span></div><button type="button" className="profile-dropdown-signout" onClick={()=>{sessionStorage.removeItem('docbharat_session');setSession(null);setPortal('Patient');setPage('Home');setShowLogin(false);setShowProfileMenu(false);setNotice(t('You have been signed out securely.',language))}}><LogOut size={16}/><span>{t('Sign out',language)}</span></button></div>}</div></div></header>
       <div className="content">
         <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page === 'Overview' ? t('Good day, ', language) + (session?.user?.name || t(portal, language)) : t(page, language)}</h1><p>{portalInfo[portal].subtitle}</p></div>{portal !== 'Staff' && <div className="welcome-actions">{portal === 'Patient' && <button className="secondary-btn" type="button" onClick={()=>{setPage('Doctor application portal');setNotice('')}}><Stethoscope size={17}/>Join as a Doctor</button>}<button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':'Appointments');setNotice('')}}><Plus size={17}/>{portal==='Patient'?'Find a doctor':'View appointments'}</button></div>}</section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
