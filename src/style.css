@@ -755,3 +755,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .task-department-notice>svg{width:20px;height:20px;flex:none}
 .task-department-notice div{display:grid;gap:4px}.task-department-notice b{font:750 12px 'DM Sans'}.task-department-notice span{font:11px/1.5 'DM Sans';color:#8b795b}
 @media(max-width:760px){.task-card-grid{grid-template-columns:1fr}.task-assignment-block{padding:15px}.task-assignment-block .workspace-form{grid-template-columns:1fr}.task-assignment-block .workspace-form .task-description-field{grid-column:auto}.task-section-title,.task-list-header{align-items:flex-start;flex-direction:column}}
+
+/* Refined task workspace hierarchy */
+.task-workspace{gap:24px}
+.task-assignment-block{padding:22px 24px;background:#fff;border:1px solid #e2eceb;box-shadow:0 8px 26px rgba(24,68,76,.045)}
+.task-assignment-block .task-section-title{align-items:center;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid #edf2f1}
+.task-assignment-block .task-section-title h3{font-size:19px}
+.task-assignment-block .workspace-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;align-items:start}
+.task-assignment-block .workspace-field{display:grid;gap:7px;min-width:0}
+.task-assignment-block .workspace-field>span{color:#526d76;font:700 11px 'DM Sans',sans-serif}
+.task-assignment-block .workspace-field input,.task-assignment-block .workspace-field select,.task-assignment-block .workspace-field textarea{width:100%;min-height:44px;border:1px solid #dce8e7;border-radius:10px;background:#fcfefe;padding:10px 12px;color:#254653;font:12px 'DM Sans',sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+.task-assignment-block .workspace-field input:focus,.task-assignment-block .workspace-field select:focus,.task-assignment-block .workspace-field textarea:focus{border-color:#0b9489;box-shadow:0 0 0 3px rgba(11,148,137,.1)}
+.task-assignment-block .workspace-form .task-description-field{grid-column:1/-1}
+.task-assignment-block .workspace-form textarea{min-height:88px;resize:vertical}
+.task-assignment-block .workspace-form>.primary-btn{grid-column:1/-1;justify-self:start;min-width:155px;min-height:43px;border-radius:10px;font-weight:750}
+.task-list-header{align-items:center;padding-top:20px}
+.task-card-grid{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.task-card{padding:19px;border-radius:16px}
+.task-card-top>small{font-size:11px}
+.task-card h4{font-size:15px}
+.task-card>p{font-size:12px}
+.task-card-footer{font-size:11px}
+.task-card-footer select{min-height:38px;font-size:12px}
+@media(max-width:760px){.task-assignment-block{padding:16px}.task-assignment-block .workspace-form{grid-template-columns:minmax(0,1fr)}.task-assignment-block .workspace-form .task-description-field,.task-assignment-block .workspace-form>.primary-btn{grid-column:1}.task-card-grid{grid-template-columns:minmax(0,1fr)}}
