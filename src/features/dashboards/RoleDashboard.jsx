@@ -86,7 +86,16 @@ export default function RoleDashboard({ portal='Patient', role='PATIENT', staffD
   };
   const modules = portal === 'Staff' ? (role === 'STAFF' ? (departmentModules[staffDepartment] || staffModules.STAFF) : (staffModules[role] || staffModules.STAFF)) : portal === 'Doctor' ? doctorModules : patientModules;
   const [heading, subheading] = titles[portal] || titles.Patient;
-  return <div className="role-dashboard">
+  const departmentNames={customer_support:'Customer Support',doctor_support:'Doctor Support',engineering:'Engineering',operations:'Operations',finance:'Finance & Payments'};
+  const departmentGuidance={
+    customer_support:['Patient care operations','Handle login, booking, cancellation and general patient service cases. Record every action and escalate sensitive complaints.','Patient Support Supervisor'],
+    doctor_support:['Doctor success operations','Support doctor onboarding, profile corrections, chamber availability, appointments and payout queries.','Doctor Support Supervisor'],
+    engineering:['Technical operations','Triage bugs, reproduce issues, document impact and route production incidents to authorised engineers.','Engineering Lead'],
+    operations:['Regional operations','Coordinate clinic readiness, district coverage and service delivery. Escalate location or capacity blockers.','Operations Manager'],
+    finance:['Finance operations','Review payment, refund, commission and payout cases. Keep reconciliation notes and escalate financial exceptions.','Finance Supervisor']
+  };
+  const guidance=role==='STAFF'?departmentGuidance[staffDepartment]:null;
+  return <div className="role-dashboard staff-enterprise-dashboard">
     {page === 'Overview' ? <>
       <section className="dashboard-intro">
         <div className="dashboard-intro-copy">
@@ -96,6 +105,14 @@ export default function RoleDashboard({ portal='Patient', role='PATIENT', staffD
         </div>
         <div className="dashboard-account-chip"><ShieldCheck size={16}/><span><b>{t('Signed in securely',language)}</b><small>{t(role,language)} · {t('Authorised access',language)}</small></span></div>
       </section>
+      {portal==='Staff'&&role==='STAFF'&&<section className="staff-command-panel">
+        <div className="staff-command-heading"><div><span className="eyebrow">YOUR DEPARTMENT</span><h2>{departmentNames[staffDepartment]||'Department not assigned'}</h2><p>{guidance?.[1]||'Your department access will appear here after your Manager assigns a department.'}</p></div><span className="staff-department-mark"><ShieldCheck size={21}/></span></div>
+        <div className="staff-command-grid">
+          <article><small>YOUR RESPONSIBILITY</small><b>{guidance?.[0]||'Awaiting department assignment'}</b><p>Work only on records and tasks permitted for your account.</p></article>
+          <article><small>ESCALATION CONTACT</small><b>{guidance?.[2]||'Your reporting Manager'}</b><p>Escalate unresolved, urgent or access-sensitive cases through your Manager.</p></article>
+          <article><small>WORKPLACE STANDARD</small><b>Record · Resolve · Handover</b><p>Keep notes clear, update task status and leave a useful handover for the next team member.</p></article>
+        </div>
+      </section>}
       <section className="portal-section-heading">
         <div><span className="eyebrow">{t('YOUR WORKSPACE',language)}</span><h2>{t('Services & tools',language)}</h2><p>{t('Choose a section to continue.',language)}</p></div>
         <span className="portal-section-count">{modules.length} {t('sections',language)}</span>
