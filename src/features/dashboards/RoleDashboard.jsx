@@ -51,7 +51,7 @@ const staffModules = {
     ['Notice board','Read official announcements from Owner and Managers.',Activity],
     ['My profile','View your registered account details.',Users],
     ['Doctor support','Help doctors with service requests.',Stethoscope],
-    ['Patient support','Help patients with service requests.',Users],
+    ['Patient complaints','Handle patient complaints, booking issues and support tickets.',Users],
     ['Attendance','View your official roster and attendance records.',CalendarDays]
   ]
 };
