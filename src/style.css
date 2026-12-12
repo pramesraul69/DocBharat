@@ -792,9 +792,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .enterprise-team .secondary-btn:hover{border-color:#0b9489;background:#f2fbf9}
 .enterprise-team .primary-btn{min-height:42px;border-radius:10px;padding:10px 16px;font-weight:750}
 .enterprise-team article.workspace-panel{box-shadow:0 5px 20px rgba(28,70,78,.035)}
-.staff-invite-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:18px;border:1px solid #e2eceb;border-radius:14px;background:#fbfdfd}
-.staff-invite-form>label{font-size:11px;font-weight:750;color:#5d7780;align-self:end}
+.staff-invite-form{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:12px 16px;padding:20px;border:1px solid #e2eceb;border-radius:14px;background:#fbfdfd;max-width:820px}
+.staff-invite-form>label{font-size:11px;font-weight:750;color:#5d7780}
 .staff-invite-form>input,.staff-invite-form>select{width:100%;min-height:42px;border:1px solid #dce8e7;border-radius:10px;padding:9px 12px;background:#fff;color:#214552;font:12px 'DM Sans',sans-serif}
-.staff-invite-form>.primary-btn,.staff-invite-form>[role="status"],.staff-invite-form>.staff-role-otp{grid-column:1/-1}
+.staff-invite-form>.primary-btn,.staff-invite-form>[role="status"],.staff-invite-form>.staff-role-otp{grid-column:1/-1;justify-self:start}
 .staff-invite-form>[role="status"]{margin:2px 0;color:#087f75;font-size:12px}
-@media(max-width:760px){.enterprise-team>section{padding:16px!important}.enterprise-team>section>div[style*="grid-template-columns: minmax(220px"]{grid-template-columns:minmax(0,1fr)!important}.staff-invite-form{grid-template-columns:minmax(0,1fr);padding:14px}.staff-invite-form>.primary-btn,.staff-invite-form>[role="status"],.staff-invite-form>.staff-role-otp{grid-column:1}}
+@media(max-width:760px){.enterprise-team>section{padding:16px!important}.enterprise-team>section>div[style*="grid-template-columns: minmax(220px"]{grid-template-columns:minmax(0,1fr)!important}.staff-invite-form{grid-template-columns:minmax(0,1fr);padding:14px;gap:7px}.staff-invite-form>label{margin-top:7px}.staff-invite-form>.primary-btn,.staff-invite-form>[role="status"],.staff-invite-form>.staff-role-otp{grid-column:1}}
