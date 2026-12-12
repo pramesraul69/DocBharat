@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Clock3,
+  Activity, ArrowRight, Building2, CalendarDays, CircleAlert, ClipboardList, Clock3,
   FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video, Wallet as WalletIcon
 } from 'lucide-react';
 import { translate as t } from '../../i18n.js';
