@@ -778,3 +778,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .task-card-footer{font-size:11px}
 .task-card-footer select{min-height:38px;font-size:12px}
 @media(max-width:760px){.task-assignment-block{padding:16px}.task-assignment-block .workspace-form{grid-template-columns:minmax(0,1fr)}.task-assignment-block .workspace-form .task-description-field,.task-assignment-block .workspace-form>.primary-btn{grid-column:1}.task-card-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Enterprise workforce management */
+.enterprise-team .workspace-heading{margin-bottom:14px}
+.enterprise-team .workspace-field{display:grid;gap:7px;min-width:0}
+.enterprise-team .workspace-field>span{font-size:11px;font-weight:750;color:#5d7780;letter-spacing:.02em}
+.enterprise-team .workspace-field input,.enterprise-team .workspace-field select,.enterprise-team>section>div>input,.enterprise-team>section>div>select{width:100%;min-height:42px;border:1px solid #dce8e7;border-radius:10px;padding:9px 12px;background:#fbfdfd;color:#214552;font:12px 'DM Sans',sans-serif;outline:none}
+.enterprise-team input:focus,.enterprise-team select:focus{border-color:#0d968b;box-shadow:0 0 0 3px rgba(13,150,139,.1)}
+.enterprise-team .staff-member-list{display:grid;gap:10px}
+.enterprise-team .staff-member-row{border:0}
+.enterprise-team .staff-role-pill{white-space:nowrap}
+.enterprise-team .secondary-btn{min-height:38px;border:1px solid #d7e6e4;border-radius:9px;padding:8px 12px;background:#fff;color:#28535d;font-weight:700;font-size:11px;cursor:pointer}
+.enterprise-team .secondary-btn:hover{border-color:#0b9489;background:#f2fbf9}
+.enterprise-team .primary-btn{min-height:42px;border-radius:10px;padding:10px 16px;font-weight:750}
+.enterprise-team article.workspace-panel{box-shadow:0 5px 20px rgba(28,70,78,.035)}
+.staff-invite-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:18px;border:1px solid #e2eceb;border-radius:14px;background:#fbfdfd}
+.staff-invite-form>label{font-size:11px;font-weight:750;color:#5d7780;align-self:end}
+.staff-invite-form>input,.staff-invite-form>select{width:100%;min-height:42px;border:1px solid #dce8e7;border-radius:10px;padding:9px 12px;background:#fff;color:#214552;font:12px 'DM Sans',sans-serif}
+.staff-invite-form>.primary-btn,.staff-invite-form>[role="status"],.staff-invite-form>.staff-role-otp{grid-column:1/-1}
+.staff-invite-form>[role="status"]{margin:2px 0;color:#087f75;font-size:12px}
+@media(max-width:760px){.enterprise-team>section{padding:16px!important}.enterprise-team>section>div[style*="grid-template-columns: minmax(220px"]{grid-template-columns:minmax(0,1fr)!important}.staff-invite-form{grid-template-columns:minmax(0,1fr);padding:14px}.staff-invite-form>.primary-btn,.staff-invite-form>[role="status"],.staff-invite-form>.staff-role-otp{grid-column:1}}
