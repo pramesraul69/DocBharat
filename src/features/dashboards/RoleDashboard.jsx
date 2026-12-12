@@ -28,6 +28,8 @@ const staffModules = {
     ['Manager management','Appoint Managers, define territory and review leadership teams.',Users],
     ['Staff management','Manage employee records, teams and workforce access.',Users],
     ['Task management','Create staff tasks, assign owners, set deadlines and track completion.',ClipboardList],
+    ['Leave requests','Review leave requests, dates and approval status.',CalendarDays],
+    ['Notice board','Publish official Staff announcements and urgent notices.',Activity],
     ['Users & roles','Manage authorised platform accounts and staff roles.',ShieldCheck],
     ['All bookings','Support and oversee real platform appointments.',CalendarDays],
     ['Reports & audit logs','Review verified platform activity and security events.',Activity],
@@ -38,11 +40,16 @@ const staffModules = {
     ['District network','View your authorised district network.',Settings],
     ['Staff management','Manage your assigned employees and team responsibilities.',Users],
     ['Task management','Assign work to your team, set due dates and monitor task progress.',ClipboardList],
+    ['Leave requests','Apply for leave and review requests from your assigned team.',CalendarDays],
+    ['Notice board','Read official announcements and publish team notices.',Activity],
     ['Support & issues','Review and escalate patient and doctor support cases.',ShieldCheck],
     ['Attendance','Review official staff roster and attendance records.',ClipboardList]
   ],
   STAFF: [
     ['My tasks','Tasks assigned to your staff account.',ClipboardList],
+    ['Leave requests','Submit leave requests and track approval status.',CalendarDays],
+    ['Notice board','Read official announcements from Owner and Managers.',Activity],
+    ['My profile','View your registered account details.',Users],
     ['Doctor support','Help doctors with service requests.',Stethoscope],
     ['Patient support','Help patients with service requests.',Users],
     ['Attendance','View your official roster and attendance records.',CalendarDays]
@@ -69,6 +76,8 @@ const descriptions = {
   'Attendance':'Official check-in, roster, leave and attendance records will appear here after backend integration.',
   'Reports & audit logs':'Verified platform reports and audit events will appear here.',
   'My tasks':'Tasks assigned to your account will appear here.',
+  'Leave requests':'Submit leave requests and follow approval status.',
+  'Notice board':'Read official announcements and operational updates.',
   'Doctor support':'Doctor service requests assigned to your account will appear here.',
   'Patient support':'Patient service requests assigned to your account will appear here.'
 };
