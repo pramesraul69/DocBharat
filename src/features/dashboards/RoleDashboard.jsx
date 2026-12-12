@@ -24,7 +24,10 @@ const doctorModules = [
 const staffModules = {
   OWNER: [
     ['Doctor verification','Review doctor applications and registration documents.',ShieldCheck],
-    ['Users & roles','Manage authorised platform accounts and staff roles.',Users],
+    ['Organization structure','View reporting lines, departments and regional responsibility.',Building2],
+    ['Manager management','Appoint Managers, define territory and review leadership teams.',Users],
+    ['Staff management','Manage employee records, teams, tasks and workforce access.',Users],
+    ['Users & roles','Manage authorised platform accounts and staff roles.',ShieldCheck],
     ['All bookings','Support and oversee real platform appointments.',CalendarDays],
     ['Reports & audit logs','Review verified platform activity and security events.',Activity],
     ['Attendance','Review official staff roster and attendance records.',ClipboardList]
@@ -32,7 +35,7 @@ const staffModules = {
   MANAGER: [
     ['Regional operations','Manage operations assigned to your region.',Activity],
     ['District network','View your authorised district network.',Settings],
-    ['Staff management','Manage staff within your assigned permissions.',Users],
+    ['Staff management','Manage your assigned employees, team responsibilities and task progress.',Users],
     ['Support & issues','Review and escalate patient and doctor support cases.',ShieldCheck],
     ['Attendance','Review official staff roster and attendance records.',ClipboardList]
   ],
@@ -57,7 +60,9 @@ const descriptions = {
   'All bookings':'Live booking records will appear here when the booking service is connected.',
   'Regional operations':'Regional records will appear here according to your assigned permissions.',
   'District network':'Only districts assigned to your Manager account will appear here.',
-  'Staff management':'Staff records within your assigned permissions will appear here.',
+  'Staff management':'Manage employee records, reporting lines, department assignments and team operations within your authorised scope.',
+  'Organization structure':'The company reporting structure, departments, Manager territories and Staff assignments.',
+  'Manager management':'Create Managers, assign operating regions and review their teams.',
   'Support & issues':'Real patient and doctor support cases will appear here.',
   'Attendance':'Official check-in, roster, leave and attendance records will appear here after backend integration.',
   'Reports & audit logs':'Verified platform reports and audit events will appear here.',
