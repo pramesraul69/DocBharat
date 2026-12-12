@@ -26,7 +26,8 @@ const staffModules = {
     ['Doctor verification','Review doctor applications and registration documents.',ShieldCheck],
     ['Organization structure','View reporting lines, departments and regional responsibility.',Building2],
     ['Manager management','Appoint Managers, define territory and review leadership teams.',Users],
-    ['Staff management','Manage employee records, teams, tasks and workforce access.',Users],
+    ['Staff management','Manage employee records, teams and workforce access.',Users],
+    ['Task management','Create staff tasks, assign owners, set deadlines and track completion.',ClipboardList],
     ['Users & roles','Manage authorised platform accounts and staff roles.',ShieldCheck],
     ['All bookings','Support and oversee real platform appointments.',CalendarDays],
     ['Reports & audit logs','Review verified platform activity and security events.',Activity],
@@ -35,7 +36,8 @@ const staffModules = {
   MANAGER: [
     ['Regional operations','Manage operations assigned to your region.',Activity],
     ['District network','View your authorised district network.',Settings],
-    ['Staff management','Manage your assigned employees, team responsibilities and task progress.',Users],
+    ['Staff management','Manage your assigned employees and team responsibilities.',Users],
+    ['Task management','Assign work to your team, set due dates and monitor task progress.',ClipboardList],
     ['Support & issues','Review and escalate patient and doctor support cases.',ShieldCheck],
     ['Attendance','Review official staff roster and attendance records.',ClipboardList]
   ],
