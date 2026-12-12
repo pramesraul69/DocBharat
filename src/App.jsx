@@ -62,7 +62,11 @@ function App() {
   const [showLogin, setShowLogin] = useState(false);
   const [authPortal, setAuthPortal] = useState('Patient');
   const [pendingDoctorJoin, setPendingDoctorJoin] = useState(false);
-  const [showProfileMenu, setShowProfileMenu] = useState(false);\n  const [showEditProfile,setShowEditProfile]=useState(false);\n  const [profileName,setProfileName]=useState(session?.user?.name||'');\n  const [profileEmail,setProfileEmail]=useState(session?.user?.email||'');\n  const [profileSaving,setProfileSaving]=useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showEditProfile,setShowEditProfile]=useState(false);
+  const [profileName,setProfileName]=useState(session?.user?.name||'');
+  const [profileEmail,setProfileEmail]=useState(session?.user?.email||'');
+  const [profileSaving,setProfileSaving]=useState(false);
   const [authMode, setAuthMode] = useState('signup');
   const [signupName, setSignupName] = useState('');
   const [loginContact, setLoginContact] = useState('');
