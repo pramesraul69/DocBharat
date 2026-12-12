@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   Activity, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Clock3,
-  FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video
+  FileHeart, Settings, ShieldCheck, Stethoscope, Users, Video, Wallet as WalletIcon
 } from 'lucide-react';
 import { translate as t } from '../../i18n.js';
 
@@ -71,8 +71,15 @@ const titles = {
   Staff: ['Your operations workspace','Access only the tools available to your assigned staff role.']
 };
 
-export default function RoleDashboard({ portal='Patient', role='PATIENT', page='Overview', language='English', onNavigate }) {
-  const modules = portal === 'Staff' ? (staffModules[role] || staffModules.STAFF) : portal === 'Doctor' ? doctorModules : patientModules;
+export default function RoleDashboard({ portal='Patient', role='PATIENT', staffDepartment=null, page='Overview', language='English', onNavigate }) {
+  const departmentModules = {
+    customer_support: [['Patient support','Handle patient login, booking, cancellation and general service cases.',Users],['My tasks','Tasks assigned to your support account.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]],
+    doctor_support: [['Doctor support','Resolve doctor onboarding, profile, availability and payout requests.',Stethoscope],['My tasks','Tasks assigned to your doctor-support account.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]],
+    engineering: [['Engineering queue','Review technical bugs, backend, frontend, database and security incidents.',Settings],['My tasks','Track assigned engineering work and fixes.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]],
+    operations: [['Operations queue','Coordinate clinics, regions, districts and service operations.',Activity],['My tasks','Track assigned operations work.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]],
+    finance: [['Finance & payments','Review commissions, refunds, doctor payouts and reconciliation cases.',WalletIcon],['My tasks','Track assigned finance work.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]]
+  };
+  const modules = portal === 'Staff' ? (role === 'STAFF' ? (departmentModules[staffDepartment] || staffModules.STAFF) : (staffModules[role] || staffModules.STAFF)) : portal === 'Doctor' ? doctorModules : patientModules;
   const [heading, subheading] = titles[portal] || titles.Patient;
   return <div className="role-dashboard">
     {page === 'Overview' ? <>
