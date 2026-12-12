@@ -722,3 +722,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .profile-dropdown-signout { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; margin-top: 7px; padding: 0 10px; border: 0; border-radius: 8px; background: #fff; color: #b34c4c; text-align: left; font: 700 11px 'DM Sans',sans-serif; cursor: pointer; }
 .profile-dropdown-signout:hover { background: #fff3f1; }
 @media (max-width: 800px) { .profile-menu-wrap { flex: 0 0 auto; } .profile-dropdown { top: calc(100% + 10px); right: 0; } }
+
+/* Staff workspace: clear hierarchy, compact layouts and task ownership */
+.task-workspace{display:grid;gap:22px}
+.task-section-title,.task-list-header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 15px}
+.task-section-title h3,.task-list-header h3{margin:5px 0;color:#193d49;font:800 18px/1.25 Manrope,sans-serif;letter-spacing:-.35px}
+.task-section-title p,.task-list-header p{margin:0;color:#82959c;font:12px/1.6 'DM Sans',sans-serif}
+.task-assignment-block{padding:20px;border:1px solid #e6eeee;border-radius:16px;background:linear-gradient(145deg,#fbfefd,#f7fbfb)}
+.task-assignment-block .workspace-form{max-width:100%;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:14px}
+.task-assignment-block .workspace-form .task-description-field{grid-column:1/-1}
+.task-assignment-block .workspace-form textarea{min-height:76px}
+.task-assignment-block .workspace-form>.primary-btn{grid-column:auto;justify-self:start;min-width:140px}
+.task-list-header{padding-top:5px;border-top:1px solid #edf2f2}
+.task-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.task-card{min-width:0;padding:17px 18px;border:1px solid #e5eded;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(25,65,75,.035);transition:box-shadow .18s ease,border-color .18s ease}
+.task-card:hover{border-color:#c6e3dc;box-shadow:0 10px 26px rgba(25,65,75,.07)}
+.task-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.task-card-top>small{color:#899ba1;font-size:10px}
+.task-status{display:inline-flex;padding:5px 9px;border-radius:30px;background:#f0f4f5;color:#607780;font:750 9px 'DM Sans';text-transform:capitalize}
+.task-status.in-progress{background:#fff5df;color:#9b6b13}.task-status.completed{background:#e8f7ee;color:#18865f}.task-status.blocked{background:#fff0ed;color:#b64e3e}
+.task-card h4{margin:13px 0 6px;color:#254653;font:800 14px/1.4 Manrope,sans-serif;overflow-wrap:anywhere}
+.task-card>p{min-height:34px;margin:0;color:#788d95;font:11px/1.65 'DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.task-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:15px;padding-top:12px;border-top:1px solid #eef2f2;color:#81949a;font-size:10px}
+.task-card-footer label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.task-card-footer select{min-width:130px;height:34px;padding:0 9px;border:1px solid #dfe9e8;border-radius:8px;background:#fff;color:#35535e;font:11px 'DM Sans'}
+.task-empty-state{display:grid;justify-items:center;text-align:center;padding:38px 20px;border:1px dashed #d8e7e4;border-radius:16px;background:#fbfefd}
+.task-empty-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:#e9f7f3;color:#078b83}
+.task-empty-icon svg{width:22px;height:22px}
+.task-empty-state h3{margin:12px 0 5px;color:#254653;font:800 15px Manrope}
+.task-empty-state p{max-width:390px;margin:0;color:#87999f;font:11px/1.6 'DM Sans'}
+.task-department-notice{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #f1e4c8;border-radius:12px;background:#fffaf0;color:#a67522}
+.task-department-notice>svg{width:20px;height:20px;flex:none}
+.task-department-notice div{display:grid;gap:4px}.task-department-notice b{font:750 12px 'DM Sans'}.task-department-notice span{font:11px/1.5 'DM Sans';color:#8b795b}
+@media(max-width:760px){.task-card-grid{grid-template-columns:1fr}.task-assignment-block{padding:15px}.task-assignment-block .workspace-form{grid-template-columns:1fr}.task-assignment-block .workspace-form .task-description-field{grid-column:auto}.task-section-title,.task-list-header{align-items:flex-start;flex-direction:column}}
