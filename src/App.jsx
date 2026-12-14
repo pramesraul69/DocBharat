@@ -151,7 +151,6 @@ function App() {
         whatsapp_provider_not_configured: 'WhatsApp Access Token or Phone Number ID is not configured on the server.',
         otp_service_not_configured: 'The OTP security setting (OTP_HASH_SECRET) is missing on the server.',
         database_error: 'The OTP record could not be saved. Check the Supabase connection and table permissions.',
-        whatsapp_delivery_failed: 'WhatsApp rejected OTP delivery. Check the Meta template, token permissions, and phone number.',
         please_wait_before_resending: 'Please wait 60 seconds before requesting another OTP.',
         invalid_contact: 'Enter a valid WhatsApp number.'
       };
