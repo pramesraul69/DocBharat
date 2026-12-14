@@ -64,6 +64,8 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const [liveAssignedDoctors, setLiveAssignedDoctors] = useState([]);
   const [staffAssignment, setStaffAssignment] = useState({ staffId: '', doctorId: '' });
   const [liveTasks, setLiveTasks] = useState([]);
+  const [taskDocuments, setTaskDocuments] = useState({});
+  const [uploadingTaskId, setUploadingTaskId] = useState('');
   const [liveRecords, setLiveRecords] = useState([]);
   const [livePrescriptions, setLivePrescriptions] = useState([]);
   const [liveAppointments, setLiveAppointments] = useState([]);
@@ -206,6 +208,50 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     loadOverview();
     return()=>{active=false;};
   },[accessToken,portal,page]);
+  useEffect(() => {
+    if (!accessToken || !showTasks) return;
+    let active = true;
+    const loadTaskWorkspace = async () => {
+      try {
+        const data = await apiRequest('/tasks', accessToken);
+        const rows = data.tasks || [];
+        if (!active) return;
+        setLiveTasks(rows);
+        const pairs = await Promise.all(rows.map(async task => {
+          try {
+            const result = await apiRequest('/tasks/' + encodeURIComponent(task.id) + '/documents', accessToken);
+            return [task.id, result.documents || []];
+          } catch (error) {
+            return [task.id, [], error.message];
+          }
+        }));
+        if (active) setTaskDocuments(Object.fromEntries(pairs.map(([id, docs]) => [id, docs])));
+      } catch (error) {
+        if (active) setLiveError(error.message || 'Could not load task documents.');
+      }
+    };
+    loadTaskWorkspace();
+    return () => { active = false; };
+  }, [accessToken, showTasks, portal, page]);
+
+  const uploadTaskDocument = async (task, file, input) => {
+    if (!file || !accessToken) return;
+    const form = new FormData();
+    form.append('file', file, file.name);
+    setUploadingTaskId(task.id);
+    try {
+      await apiRequest('/tasks/' + encodeURIComponent(task.id) + '/documents', accessToken, { method: 'POST', body: form });
+      const result = await apiRequest('/tasks/' + encodeURIComponent(task.id) + '/documents', accessToken);
+      setTaskDocuments(old => ({ ...old, [task.id]: result.documents || [] }));
+      notify('Document uploaded successfully.');
+    } catch (error) {
+      notify('Document upload failed: ' + error.message);
+    } finally {
+      setUploadingTaskId('');
+      if (input) input.value = '';
+    }
+  };
+
   useEffect(() => {
     if (!accessToken || !isBooking) return;
     let active = true;
@@ -411,7 +457,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     {showStaffSupport && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF SUPPORT DESK</span><h2>{page}</h2><p>Support patients and doctors, report technical problems and escalate issues to your manager. Staff do not approve doctors.</p></div><ShieldCheck/></div><form className="workspace-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{if(!accessToken)throw new Error('Sign in required');await apiRequest('/support/tickets',accessToken,{method:'POST',body:JSON.stringify({subject:d.get('subject'),description:d.get('description'),category:d.get('category'),priority:'normal'})});const data=await apiRequest('/support/tickets',accessToken);setLiveSupportTickets(data.tickets||[]);form.reset();notify('Support ticket created.');}catch(error){notify('Could not create ticket: '+error.message);}}}><label>Subject<input name="subject" required placeholder="Short summary"/></label><label>Support category<select name="category"><option>Doctor assistance</option><option>Patient appointment support</option><option>Technical issue</option><option>Video consultation help</option></select></label><label>Describe the problem<textarea name="description" rows="4" required placeholder="What help is needed?"/></label><button className="primary-btn"><Plus size={15}/> Create support ticket</button></form>{accessToken ? liveSupportTickets.map(t=><div className="review-row" key={t.id}><div className="review-info"><b>{t.subject}</b><small>{t.category} · {t.priority} · {t.status}</small></div><span className="status-chip pending">{t.status}</span></div>) : <p className="field-hint">Sign in to access support tickets.</p>}</section>}
     {showTasks && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">TEAM WORKFLOW</span><h2>{page}</h2><p>Assign work, track progress and close completed tasks.</p></div><ClipboardList/></div>
       {portal!=='Staff'&&<form className="task-create" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><button className="primary-btn" type="submit"><Plus size={15}/> Assign task</button></form>}
-      {accessToken ? (liveTasks.length ? liveTasks.map(t=>{const done=t.status==='completed';return <label className={'task-row '+(done?'done':'')} key={t.id}><input type="checkbox" checked={done} onChange={()=>updateLiveTask(t,!done)}/><span><b>{t.title}</b><small>{t.description || (t.due_at ? new Date(t.due_at).toLocaleString() : 'Assigned task')}</small></span><span className="task-state">{done?'Completed':String(t.status||'pending').replace('_',' ')}</span></label>}) : <p className="empty-state">No tasks assigned.</p>) : tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
+      {accessToken ? (liveTasks.length ? liveTasks.map(t=>{const done=t.status==='completed';const docs=taskDocuments[t.id]||[];return <div className="task-document-card" key={t.id}><label className={'task-row '+(done?'done':'')}><input type="checkbox" checked={done} onChange={()=>updateLiveTask(t,!done)}/><span><b>{t.title}</b><small>{t.description || (t.due_at ? new Date(t.due_at).toLocaleString() : 'Assigned task')}</small></span><span className="task-state">{done?'Completed':String(t.status||'pending').replace('_',' ')}</span></label><div className="task-document-area"><b>Task documents</b>{docs.length ? docs.map(doc=><div className="review-row" key={doc.id}><div className="review-info"><b>{doc.title}</b><small>{doc.mime_type || 'Document'} · {doc.created_at ? new Date(doc.created_at).toLocaleString() : ''}</small></div><a className="secondary-btn" href={doc.url} target="_blank" rel="noreferrer">View / Download</a></div>) : <p className="field-hint">No documents attached to this task yet.</p>}<label className="secondary-btn task-document-upload">{uploadingTaskId===t.id?'Uploading…':portal==='Staff'?'Upload completed work / document':'Upload document for Staff'}<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={uploadingTaskId===t.id} onChange={e=>uploadTaskDocument(t,e.target.files?.[0],e.target)} hidden/></label></div></div>}) : <p className="empty-state">No tasks assigned.</p>) : tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
     </section>}
 
     {showUsers && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">PEOPLE & ACCESS</span><h2>{page}</h2><p>Role changes must be performed through a verified, server-authorized administration workflow.</p></div><Users/></div>
