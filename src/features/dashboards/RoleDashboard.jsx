@@ -27,20 +27,23 @@ const staffModules = {
     ['Users & roles','Manage authorised platform accounts and staff roles.',Users],
     ['All bookings','Support and oversee real platform appointments.',CalendarDays],
     ['Reports & audit logs','Review verified platform activity and security events.',Activity],
-    ['Attendance','Review official staff roster and attendance records.',ClipboardList]
+    ['Attendance','Review official staff roster and attendance records.',ClipboardList],
+    ['Notice Board','Publish important updates for the Staff team.',ClipboardList]
   ],
   MANAGER: [
     ['Regional operations','Manage operations assigned to your region.',Activity],
     ['District network','View your authorised district network.',Settings],
     ['Staff management','Manage staff within your assigned permissions.',Users],
     ['Support & issues','Review and escalate patient and doctor support cases.',ShieldCheck],
-    ['Attendance','Review official staff roster and attendance records.',ClipboardList]
+    ['Attendance','Review official staff roster and attendance records.',ClipboardList],
+    ['Notice Board','Publish updates for Staff and read team announcements.',ClipboardList]
   ],
   STAFF: [
     ['My tasks','Tasks assigned to your staff account.',ClipboardList],
     ['Doctor support','Help doctors with service requests.',Stethoscope],
     ['Patient support','Help patients with service requests.',Users],
-    ['Attendance','View your official roster and attendance records.',CalendarDays]
+    ['Attendance','View your official roster and attendance records.',CalendarDays],
+    ['Notice Board','Read official updates published by your Owner or Manager.',ClipboardList]
   ]
 };
 const descriptions = {
@@ -63,7 +66,8 @@ const descriptions = {
   'Reports & audit logs':'Verified platform reports and audit events will appear here.',
   'My tasks':'Tasks assigned to your account will appear here.',
   'Doctor support':'Doctor service requests assigned to your account will appear here.',
-  'Patient support':'Patient service requests assigned to your account will appear here.'
+  'Patient support':'Patient service requests assigned to your account will appear here.',
+  'Notice Board':'Read published team notices. Owner and Manager accounts can publish notices for Staff.'
 };
 const titles = {
   Patient: ['Your health workspace','Keep your care journey organised in one secure place.'],
