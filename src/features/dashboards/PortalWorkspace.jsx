@@ -104,10 +104,29 @@ export default function PortalWorkspace({portal='Patient',role='PATIENT',page='O
       return;
     }
     try{
-      const result=await api('/doctor/patient-files/'+encodeURIComponent(patientId));
-      const documents=Array.isArray(result?.documents)?result.documents:[];
-      setSharedMedicalRecords(documents);
-      if(Number(result?.failedCount||0)>0)setError(tx('Some shared documents could not be opened. Please retry.','কিছু শেয়ার করা ডকুমেন্ট খোলা যায়নি। আবার চেষ্টা করুন।','कुछ साझा दस्तावेज़ नहीं खुल सके। फिर कोशिश करें।'));
+      let documents=[];
+      let primaryError=null;
+      try{
+        const result=await api('/doctor/patient-files/'+encodeURIComponent(patientId));
+        documents=Array.isArray(result?.documents)?result.documents:[];
+      }catch(e){primaryError=e;}
+      // Backward-compatible path: use the established medical-records API and
+      // create a short-lived signed URL per record if the aggregate endpoint is unavailable.
+      if(primaryError){
+        const legacy=await api('/medical-records?patientId='+encodeURIComponent(patientId));
+        const records=Array.isArray(legacy?.records)?legacy.records:[];
+        const settled=await Promise.all(records.map(async record=>{
+          try{
+            const link=await api('/medical-records/'+encodeURIComponent(record.id)+'/download');
+            return link?.url?{...record,url:link.url}:null;
+          }catch{return null;}
+        }));
+        documents=settled.filter(Boolean);
+        if(records.length&&!documents.length)throw new Error('document_links_unavailable');
+      }
+      const uniqueDocs=documents.filter((r,i,all)=>all.findIndex(x=>(r.id&&x.id)?x.id===r.id:x.storage_path===r.storage_path)===i);
+      setSharedMedicalRecords(uniqueDocs);
+      if(!uniqueDocs.length)setError(tx('No documents have been shared with this doctor for this patient yet.','এই রোগীর কোনো শেয়ার করা ডকুমেন্ট পাওয়া যায়নি।','इस मरीज के लिए साझा दस्तावेज़ नहीं मिले।'));
     }catch(e){
       setError(tx('This patient’s shared documents could not be loaded. API error: ','এই রোগীর শেয়ার করা ডকুমেন্ট লোড হয়নি। API ত্রুটি: ','इस मरीज के साझा दस्तावेज़ लोड नहीं हो सके। API त्रुटि: ')+String(e.message||'request_failed'));
     }finally{
