@@ -66,6 +66,8 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const [liveTasks, setLiveTasks] = useState([]);
   const [taskDocuments, setTaskDocuments] = useState({});
   const [uploadingTaskId, setUploadingTaskId] = useState('');
+  const [taskAssignee, setTaskAssignee] = useState('');
+  const [taskAttachment, setTaskAttachment] = useState(null);
   const [liveRecords, setLiveRecords] = useState([]);
   const [livePrescriptions, setLivePrescriptions] = useState([]);
   const [liveAppointments, setLiveAppointments] = useState([]);
@@ -107,12 +109,21 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const addTask = async event => {
     event.preventDefault();
     if (!newTask.trim()) return;
-    if (accessToken && portal === 'Manager') {
-      if (!liveStaff.length) { notify('No Staff account is assigned to your Manager account yet.'); return; }
+    if (accessToken && ['Manager','Owner'].includes(portal)) {
+      const selectedStaff = liveStaff.find(person => person.id === taskAssignee);
+      if (!selectedStaff) { notify('Please select the Staff member for this task.'); return; }
       try {
-        await apiRequest('/tasks',accessToken,{method:'POST',body:JSON.stringify({assignedTo:liveStaff[0].id,title:newTask.trim(),description:'Assigned from Manager workspace'})});
-        const data=await apiRequest('/tasks',accessToken);setLiveTasks(data.tasks||[]);
-        setNewTask('');notify('Task assigned to '+(liveStaff[0].name||'Staff')+'.');return;
+        const created = await apiRequest('/tasks',accessToken,{method:'POST',body:JSON.stringify({assignedTo:selectedStaff.id,title:newTask.trim(),description:'Assigned from '+portal+' workspace'})});
+        const task = created.task;
+        if (taskAttachment && task) {
+          const form = new FormData(); form.append('file',taskAttachment,taskAttachment.name);
+          await apiRequest('/tasks/'+encodeURIComponent(task.id)+'/documents',accessToken,{method:'POST',body:form});
+        }
+        const data=await apiRequest('/tasks',accessToken);
+        setLiveTasks(data.tasks||[]);
+        if(task){const docs=await apiRequest('/tasks/'+encodeURIComponent(task.id)+'/documents',accessToken);setTaskDocuments(old=>({...old,[task.id]:docs.documents||[]}));}
+        setNewTask('');setTaskAttachment(null);setTaskAssignee('');
+        notify('Task assigned to '+(selectedStaff.name||'Staff')+(taskAttachment?' with document.':'.'));return;
       } catch(error) { notify('Task assignment failed: '+error.message);return; }
     }
     setTasks(old=>[...old,{id:Date.now(),title:newTask.trim(),detail:'Newly assigned · Today',done:false}]);setNewTask('');notify('Task added to the demo work queue.');
@@ -208,6 +219,23 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     loadOverview();
     return()=>{active=false;};
   },[accessToken,portal,page]);
+  useEffect(() => {
+    if (!accessToken || !showTasks || !['Manager','Owner'].includes(portal)) return;
+    let active = true;
+    const loadAssignableStaff = async () => {
+      try {
+        const data = await apiRequest(portal === 'Owner' ? '/staff/users' : '/manager/staff', accessToken);
+        const members = portal === 'Owner' ? (data.users || []).filter(user => user.role === 'STAFF') : (data.staff || []);
+        if (active) {
+          setLiveStaff(members);
+          setTaskAssignee(current => members.some(person => person.id === current) ? current : (members[0]?.id || ''));
+        }
+      } catch (error) { if (active) notify('Could not load Staff list: ' + error.message); }
+    };
+    loadAssignableStaff();
+    return () => { active = false; };
+  }, [accessToken, showTasks, portal]);
+
   useEffect(() => {
     if (!accessToken || !showTasks) return;
     let active = true;
@@ -456,7 +484,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     </section>}
     {showStaffSupport && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">STAFF SUPPORT DESK</span><h2>{page}</h2><p>Support patients and doctors, report technical problems and escalate issues to your manager. Staff do not approve doctors.</p></div><ShieldCheck/></div><form className="workspace-form" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget;const d=new FormData(form);try{if(!accessToken)throw new Error('Sign in required');await apiRequest('/support/tickets',accessToken,{method:'POST',body:JSON.stringify({subject:d.get('subject'),description:d.get('description'),category:d.get('category'),priority:'normal'})});const data=await apiRequest('/support/tickets',accessToken);setLiveSupportTickets(data.tickets||[]);form.reset();notify('Support ticket created.');}catch(error){notify('Could not create ticket: '+error.message);}}}><label>Subject<input name="subject" required placeholder="Short summary"/></label><label>Support category<select name="category"><option>Doctor assistance</option><option>Patient appointment support</option><option>Technical issue</option><option>Video consultation help</option></select></label><label>Describe the problem<textarea name="description" rows="4" required placeholder="What help is needed?"/></label><button className="primary-btn"><Plus size={15}/> Create support ticket</button></form>{accessToken ? liveSupportTickets.map(t=><div className="review-row" key={t.id}><div className="review-info"><b>{t.subject}</b><small>{t.category} · {t.priority} · {t.status}</small></div><span className="status-chip pending">{t.status}</span></div>) : <p className="field-hint">Sign in to access support tickets.</p>}</section>}
     {showTasks && <section className="workspace-panel"><div className="workspace-heading"><div><span className="eyebrow">TEAM WORKFLOW</span><h2>{page}</h2><p>Assign work, track progress and close completed tasks.</p></div><ClipboardList/></div>
-      {portal!=='Staff'&&<form className="task-create" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><button className="primary-btn" type="submit"><Plus size={15}/> Assign task</button></form>}
+      {portal!=='Staff'&&<form className="task-create task-create-with-document" onSubmit={addTask}><input value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder="Add a task for your team..." required/><select value={taskAssignee} onChange={e=>setTaskAssignee(e.target.value)} required><option value="">Select Staff member</option>{liveStaff.map(person=><option key={person.id} value={person.id}>{person.name || person.phone || 'Staff member'}</option>)}</select><label className="secondary-btn task-attach-label">{taskAttachment ? taskAttachment.name : 'Attach document (optional)'}<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setTaskAttachment(e.target.files?.[0]||null)} hidden/></label><button className="primary-btn" type="submit" disabled={!taskAssignee}><Plus size={15}/> Assign task</button></form>}
       {accessToken ? (liveTasks.length ? liveTasks.map(t=>{const done=t.status==='completed';const docs=taskDocuments[t.id]||[];return <div className="task-document-card" key={t.id}><label className={'task-row '+(done?'done':'')}><input type="checkbox" checked={done} onChange={()=>updateLiveTask(t,!done)}/><span><b>{t.title}</b><small>{t.description || (t.due_at ? new Date(t.due_at).toLocaleString() : 'Assigned task')}</small></span><span className="task-state">{done?'Completed':String(t.status||'pending').replace('_',' ')}</span></label><div className="task-document-area"><b>Task documents</b>{docs.length ? docs.map(doc=><div className="review-row" key={doc.id}><div className="review-info"><b>{doc.title}</b><small>{doc.mime_type || 'Document'} · {doc.created_at ? new Date(doc.created_at).toLocaleString() : ''}</small></div><a className="secondary-btn" href={doc.url} target="_blank" rel="noreferrer">View / Download</a></div>) : <p className="field-hint">No documents attached to this task yet.</p>}<label className="secondary-btn task-document-upload">{uploadingTaskId===t.id?'Uploading…':portal==='Staff'?'Upload completed work / document':'Upload document for Staff'}<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={uploadingTaskId===t.id} onChange={e=>uploadTaskDocument(t,e.target.files?.[0],e.target)} hidden/></label></div></div>}) : <p className="empty-state">No tasks assigned.</p>) : tasks.map(t=><label className={'task-row '+(t.done?'done':'')} key={t.id}><input type="checkbox" checked={t.done} onChange={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,done:!x.done}:x))}/><span><b>{t.title}</b><small>{t.detail}</small></span><span className="task-state">{t.done?'Completed':'In progress'}</span></label>)}
     </section>}
 
