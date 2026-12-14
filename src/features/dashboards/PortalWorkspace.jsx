@@ -107,7 +107,7 @@ export default function PortalWorkspace({portal='Patient',role='PATIENT',page='O
       let documents=[];
       let primaryError=null;
       try{
-        const result=await api('/doctor/patient-files/'+encodeURIComponent(patientId));
+        const result=await api('/doctor/patient-files?patientId='+encodeURIComponent(patientId));
         documents=Array.isArray(result?.documents)?result.documents:[];
       }catch(e){primaryError=e;}
       // Backward-compatible path: use the established medical-records API and
