@@ -95,7 +95,7 @@ export default function RoleDashboard({ portal='Patient', role='PATIENT', staffD
     operations: [['Operations queue','Coordinate clinics, regions, districts and service operations.',Activity],['My tasks','Track assigned operations work.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]],
     finance: [['Finance & payments','Review commissions, refunds, doctor payouts and reconciliation cases.',WalletIcon],['My tasks','Track assigned finance work.',ClipboardList],['Attendance','View your official attendance records.',CalendarDays]]
   };
-  const modules = portal === 'Staff' ? (role === 'STAFF' ? (departmentModules[staffDepartment] || staffModules.STAFF) : (staffModules[role] || staffModules.STAFF)) : portal === 'Doctor' ? doctorModules : patientModules;
+  const modules = portal === 'Staff' ? (role === 'STAFF' ? [...(departmentModules[staffDepartment] || []), ...staffModules.STAFF.filter(([name]) => !(departmentModules[staffDepartment] || []).some(([existing]) => existing === name))] : (staffModules[role] || staffModules.STAFF)) : portal === 'Doctor' ? doctorModules : patientModules;
   const [heading, subheading] = titles[portal] || titles.Patient;
   const departmentNames={customer_support:'Customer Support',doctor_support:'Doctor Support',engineering:'Engineering',operations:'Operations',finance:'Finance & Payments'};
   const departmentGuidance={
