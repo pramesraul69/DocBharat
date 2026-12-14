@@ -11,6 +11,7 @@ const patientModules = [
   ['My waitlist','Track your queue position and promotion status.',Clock3],
   ['Medical records','Your securely stored medical documents and reports.',FileHeart],
   ['Prescriptions','Prescriptions shared by your treating doctors.',ClipboardList],
+  ['Notice board','Read official DocBharat announcements and shared documents.',Activity],
   ['Join as a Doctor','Submit your medical qualifications and registration documents for Manager review.',Stethoscope],
   ['My profile','View your registered account details.',Users]
 ];
@@ -19,6 +20,7 @@ const doctorModules = [
   ['My patients','Patients connected to your approved doctor account.',Users],
   ['Prescriptions','Create and manage patient prescriptions securely.',FileHeart],
   ['Chamber & availability','Manage clinic details, working days and appointment slots.',Settings],
+  ['Notice board','Read official DocBharat announcements and shared documents.',Activity],
   ['Video consultations','Secure online consultation workspace.',Video]
 ];
 const staffModules = {
