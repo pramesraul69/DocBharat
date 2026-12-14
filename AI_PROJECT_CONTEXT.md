@@ -104,3 +104,12 @@ Perform a read-only technical audit of the actual default branch, Supabase, Rail
 - Validation: source-level edits only. No local Vite build, browser E2E, or CI workflow run has been completed. Vercel Preview quota was previously rate-limited.
 - Still not verified/implemented as production workflows: backend-enforced role permissions, live doctor application review and certificate storage, persistent staff attendance/rosters, booking capacity and automatic waitlist promotion, real medical record storage, video provider, payment split settlement, and end-to-end WhatsApp OTP (Meta template approval still pending at last check).
 - No production deployment, Railway backend deployment, Supabase schema/policy mutation, or PR merge was performed.
+
+
+## Progress update — 2026-12-15
+
+- Status: PARTIAL — Notice Board UI added on branch `feature/notice-board-publishing`; not merged or deployed.
+- Frontend changes: `src/features/dashboards/RoleDashboard.jsx` adds Notice Board access for Owner, Manager, and Staff workspaces. `src/features/dashboards/PortalWorkspace.jsx` loads notices from the existing authenticated `/staff/notices` API, provides Owner/Manager title, body, priority, optional expiry, and Publish controls, and shows active notices to Staff.
+- Existing backend inspection: Railway production API already contains GET/POST `/staff/notices`; the current POST handler hardcodes audience to `staff`. The Supabase `public.staff_notices` table exists and RLS is enabled. No database or Railway production changes were made.
+- Limitations: Individual-recipient targeting and Manager-to-own-team-only scope are not implemented by the existing backend; this UI currently publishes to the Staff audience supported by that endpoint. These need a separately reviewed backend/schema change before claiming full audience targeting.
+- Validation: GitHub source read-back confirmed App.jsx uses PortalWorkspace and the new Notice Board entries are present. A Vite build, browser test, live API publish/read test, merge, and production deployment have not been run.
