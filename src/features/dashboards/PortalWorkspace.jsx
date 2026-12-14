@@ -115,6 +115,17 @@ export default function PortalWorkspace({portal='Patient',role='PATIENT',page='O
   if(loading)return panel(page,'Loading your secure records…',<p>{tx('Loading…','লোড হচ্ছে…','लोड हो रहा है…')}</p>);
   return <div className="role-dashboard">
     {error&&<div className="notice" role="alert"><CircleAlert size={17}/>{error}</div>}{notice&&<div className="notice" role="status"><CheckCircle2 size={17}/>{notice}</div>}
+    {page==='Leave requests'&&panel('Leave requests','Submit your leave request and follow its approval status.',<>
+      {role==='STAFF'&&<form className="workspace-form" onSubmit={submitLeave}>
+        <h3>Submit a leave request</h3>
+        <label className="workspace-field"><span>Leave type</span><select value={leaveForm.leaveType} onChange={e=>setLeaveForm(x=>({...x,leaveType:e.target.value}))}><option value="casual">Casual</option><option value="sick">Sick</option><option value="earned">Earned</option><option value="unpaid">Unpaid</option></select></label>
+        <label className="workspace-field"><span>Start date</span><input type="date" value={leaveForm.startDate} onChange={e=>setLeaveForm(x=>({...x,startDate:e.target.value}))} required/></label>
+        <label className="workspace-field"><span>End date</span><input type="date" value={leaveForm.endDate} min={leaveForm.startDate||undefined} onChange={e=>setLeaveForm(x=>({...x,endDate:e.target.value}))} required/></label>
+        <label className="workspace-field"><span>Reason</span><textarea value={leaveForm.reason} onChange={e=>setLeaveForm(x=>({...x,reason:e.target.value}))} required maxLength={1000} rows={3}/></label>
+        <button className="primary-btn" disabled={busy||!leaveForm.startDate||!leaveForm.endDate||!leaveForm.reason.trim()}>Submit leave request</button>
+      </form>}
+      <div className="staff-member-list">{(Array.isArray(data)?data:(data.requests||data.leaveRequests||[])).length ? (Array.isArray(data)?data:(data.requests||data.leaveRequests||[])).map(item=><article className="staff-member-row" key={item.id}><div><b>{item.staff_name||item.user_name||item.name||'Staff leave request'}</b><small>{item.leave_type||item.leaveType||'Leave'} · {item.start_date||item.startDate||'—'} to {item.end_date||item.endDate||'—'}</small><p>{item.reason||''}</p><small>Status: {String(item.status||'pending').toUpperCase()}</small></div>{['OWNER','MANAGER'].includes(role)&&String(item.status||'pending')==='pending'&&<div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="secondary-btn" disabled={busy} onClick={()=>reviewLeave(item.id,'approved')}>Approve</button><button type="button" className="secondary-btn" disabled={busy} onClick={()=>reviewLeave(item.id,'rejected')}>Reject</button></div>}</article>) : <Empty text="No leave requests found yet."/>}</div>
+    </>)}
     {page==='Notice board'&&panel('Notice board','Official DocBharat announcements for the Staff team.',<>
       {role==='OWNER'&&<form className="workspace-form" onSubmit={publishNotice}>
         <h3>Create and publish a notice</h3>
