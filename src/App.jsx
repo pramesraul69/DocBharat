@@ -22,6 +22,9 @@ function App() {
   const [liveDoctorProfiles, setLiveDoctorProfiles] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [demoMode, setDemoMode] = useState(false);
+  const [notifications,setNotifications]=useState([]);
+  const [unreadNotificationCount,setUnreadNotificationCount]=useState(0);
+  const [notificationOpen,setNotificationOpen]=useState(false);
   const isBn = language === 'বাংলা';
   const filtered = useMemo(() => liveDoctorProfiles.filter(d => `${d.name} ${d.specialty} ${d.hospital}`.toLowerCase().includes(search.toLowerCase())), [search, liveDoctorProfiles]);
 
@@ -65,6 +68,14 @@ function App() {
       setCurrentUser(null);
     });
   }, [accessToken]);
+  useEffect(()=>{
+    if(!accessToken){setNotifications([]);setUnreadNotificationCount(0);setNotificationOpen(false);return;}
+    let active=true;
+    const load=async()=>{try{const d=await apiRequest('/notifications',accessToken);if(active){setNotifications(d.notifications||[]);setUnreadNotificationCount(Number(d.unreadCount||0));}}catch(e){if(active)console.warn('Could not load notifications:',e.message);}};
+    load();const timer=window.setInterval(load,30000);return()=>{active=false;window.clearInterval(timer);};
+  },[accessToken]);
+  const toggleNotifications=async()=>{const next=!notificationOpen;setNotificationOpen(next);if(next&&accessToken){try{const d=await apiRequest('/notifications',accessToken);setNotifications(d.notifications||[]);setUnreadNotificationCount(Number(d.unreadCount||0));}catch(e){action('Could not load notifications.');}}};
+  const markNotificationRead=async(item)=>{if(!item?.id||item.read_at||!accessToken)return;try{const d=await apiRequest('/notifications/'+encodeURIComponent(item.id)+'/read',accessToken,{method:'PATCH'});setNotifications(rows=>rows.map(x=>x.id===item.id?{...x,...(d.notification||{read_at:new Date().toISOString()})}:x));setUnreadNotificationCount(n=>Math.max(0,n-1));}catch(e){action('Could not mark notification as read.');}};
   const signOut = async () => {
     try { if (accessToken) await apiRequest('/auth/logout', accessToken, {method:'POST'}); } catch {}
     window.localStorage.removeItem('docbharat_access_token');
@@ -152,7 +163,7 @@ function App() {
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><ShieldCheck/></div><b>Your care matters</b><p>Keep your health information private and in your control.</p></div><button className="nav-item" onClick={signOut}><LogOut/><span>Sign out</span></button></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><button className="icon-button" onClick={()=>action('You are all caught up.')}><Bell/><i/></button><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{currentUser?.name || (portal==='Owner Admin'?'Platform Owner':portal+' account')}</b><small>{demoMode?'Demo preview · read only':portal+' portal'}</small></div><ChevronDown size={15}/></div></div></header>
+      <header className="topbar"><button className="mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div className="crumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><button className="language" onClick={()=>setLanguage(language==='EN'?'বাংলা':'EN')}><Languages size={17}/>{language}</button><div style={{position:'relative'}}><button className="icon-button" onClick={toggleNotifications} aria-label="Notifications" aria-expanded={notificationOpen}><Bell/>{unreadNotificationCount>0&&<i/>}{unreadNotificationCount>0&&<span style={{position:'absolute',top:-7,right:-7,minWidth:18,height:18,padding:'0 4px',borderRadius:12,background:'#d9485f',color:'#fff',fontSize:10,fontWeight:800,display:'grid',placeItems:'center'}}>{unreadNotificationCount>99?'99+':unreadNotificationCount}</span>}</button>{notificationOpen&&<div style={{position:'absolute',right:0,top:46,width:'min(360px, calc(100vw - 32px))',maxHeight:420,overflowY:'auto',zIndex:1000,background:'#fff',border:'1px solid #e2e8f0',borderRadius:14,boxShadow:'0 14px 38px rgba(15,23,42,.16)',padding:12,color:'#172b3a'}}><div style={{display:'flex',justifyContent:'space-between',padding:'4px 4px 10px',borderBottom:'1px solid #edf1f5'}}><b>Notifications</b><span style={{fontSize:12,color:'#64748b'}}>{unreadNotificationCount} unread</span></div>{notifications.length===0?<p style={{padding:14,margin:0,color:'#64748b',fontSize:13}}>No notifications yet.</p>:notifications.map(item=><button key={item.id} onClick={()=>markNotificationRead(item)} style={{display:'block',width:'100%',textAlign:'left',padding:'12px 8px',border:0,borderBottom:'1px solid #f0f3f6',background:item.read_at?'#fff':'#f0f8f6',cursor:'pointer',color:'#172b3a',borderRadius:8}}><span style={{display:'flex',gap:7}}><b style={{fontSize:13,flex:1}}>{item.title}</b>{!item.read_at&&<span style={{width:7,height:7,borderRadius:8,background:'#0b8b78'}}/>}</span><span style={{display:'block',fontSize:12,color:'#526273',marginTop:4}}>{item.body}</span><span style={{display:'block',fontSize:10,color:'#8491a0',marginTop:5}}>{item.created_at?new Date(item.created_at).toLocaleString():''}</span></button>)}</div>}</div><div className="profile"><div className="profile-avatar">{portal[0]}</div><div><b>{currentUser?.name || (portal==='Owner Admin'?'Platform Owner':portal+' account')}</b><small>{demoMode?'Demo preview · read only':portal+' portal'}</small></div><ChevronDown size={15}/></div></div></header>
       <div className="content">
         <section className="welcome-row"><div><div className="eyebrow">DOCBHARAT HEALTH PLATFORM</div><h1>{page==='Overview'?(isBn?'স্বাগতম, আপনার স্বাস্থ্যসেবায়':'Good day, '+(currentUser?.name || (portal==='Owner Admin'?'there':portal))) : page}</h1><p>{portalInfo[portal].subtitle}</p></div><button className="primary-btn" onClick={()=>{setPage(portal==='Patient'?'Find a doctor':portal==='Doctor'?'Chamber & availability':portal==='Manager'?'Doctor registration approvals':portal==='Staff'?'Appointment records':'Users & roles');}}><Plus size={17}/>{portal==='Patient'?'Find a doctor':portal==='Doctor'?'Manage availability':portal==='Manager'?'Review doctor applications':portal==='Staff'?'Appointment records':'Manage users & roles'}</button></section>
         {notice&&<div className="notice"><CheckCircle2 size={18}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}

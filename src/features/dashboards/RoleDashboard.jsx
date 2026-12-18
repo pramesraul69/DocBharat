@@ -109,7 +109,7 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
   const addTask = async event => {
     event.preventDefault();
     if (!newTask.trim()) return;
-    if (accessToken && ['Manager','Owner'].includes(portal)) {
+    if (accessToken && ['Manager','Owner Admin'].includes(portal)) {
       const selectedStaff = liveStaff.find(person => person.id === taskAssignee);
       if (!selectedStaff) { notify('Please select the Staff member for this task.'); return; }
       try {
@@ -220,12 +220,12 @@ export default function RoleDashboard({ portal, page, onAction, onNavigate, acce
     return()=>{active=false;};
   },[accessToken,portal,page]);
   useEffect(() => {
-    if (!accessToken || !showTasks || !['Manager','Owner'].includes(portal)) return;
+    if (!accessToken || !showTasks || !['Manager','Owner Admin'].includes(portal)) return;
     let active = true;
     const loadAssignableStaff = async () => {
       try {
-        const data = await apiRequest(portal === 'Owner' ? '/staff/users' : '/manager/staff', accessToken);
-        const members = portal === 'Owner' ? (data.users || []).filter(user => user.role === 'STAFF') : (data.staff || []);
+        const data = await apiRequest(portal === 'Owner Admin' ? '/staff/users' : '/manager/staff', accessToken);
+        const members = portal === 'Owner Admin' ? (data.users || []).filter(user => user.role === 'STAFF') : (data.staff || []);
         if (active) {
           setLiveStaff(members);
           setTaskAssignee(current => members.some(person => person.id === current) ? current : (members[0]?.id || ''));
